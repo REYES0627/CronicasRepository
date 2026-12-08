@@ -182,3 +182,46 @@ class MisionActivaEntrada(BaseModel):
     """Cuerpo para activar o cerrar una mision."""
 
     activa: bool
+
+
+class RespuestaEntrada(BaseModel):
+    """Cuerpo para enviar una respuesta."""
+
+    reto_id: UUID
+    contenido: dict
+
+
+class CalificacionSalida(BaseModel):
+    """Calificacion de un criterio dentro de una respuesta."""
+
+    criterio_id: UUID
+    descripcion: str
+    puntos: int
+    puntos_max: int
+    retroalimentacion: str | None = None
+    califica: Literal["docente", "auto"]
+
+
+class RespuestaSalida(BaseModel):
+    """Respuesta con su version, vigencia y calificaciones."""
+
+    id: UUID
+    reto_id: UUID
+    reto_orden: int
+    version: int
+    estado: Literal["pendiente", "calificada", "por_corregir"]
+    contenido: dict
+    creada_en: datetime
+    es_vigente: bool
+    puntos: int
+    puntos_max: int
+    calificaciones: list[CalificacionSalida] = Field(
+        default_factory=list
+    )
+
+
+class RespuestasMisionSalida(BaseModel):
+    """Todas las versiones de la brigada para una mision."""
+
+    mision_id: int
+    respuestas: list[RespuestaSalida] = Field(default_factory=list)

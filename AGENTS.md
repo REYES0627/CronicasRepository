@@ -25,7 +25,7 @@ Aplicación web para aulas: brigadas de estudiantes resuelven 4 misiones sobre l
 
 - Un solo proyecto: FastAPI sirve la API (/api/...) y las páginas de static/. Es el ÚNICO que habla con Supabase, con la clave de servicio. El navegador nunca recibe esa clave.
 - app/main.py: crea la app, incluye los 5 routers y monta StaticFiles en "/" AL FINAL (si no, tapa las rutas /api).
-- app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint), app/services/puntaje.py (autocorrección y utilidades de puntaje), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), scripts/ (verificaciones), static/ (páginas, css, js, img).
+- app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), scripts/ (verificaciones), static/ (páginas, css, js, img).
 - Autenticación sin cuentas: la brigada envía su código en la cabecera X-Codigo-Brigada (se normaliza strip().upper()); el docente envía su clave en X-Clave-Docente (comparar con secrets.compare_digest). Dependencias: obtener_brigada y requerir_docente.
 - Errores: HTTPException con mensajes en español, sin exponer valores de claves.
 
@@ -59,7 +59,8 @@ Lo que la base ya garantiza (NO reimplementar en Python):
 - Autocorrección (solo Misión 2): retos de tipo orden y lugar, criterios con califica = auto, comparados con criterios.clave. Todo lo demás lo puntúa el docente.
 - Si todos los criterios de un reto son auto, la respuesta nace calificada (pasa por calificar_respuesta); si no, nace pendiente y entra a la bandeja.
 - No aceptar respuestas si la misión está inactiva o si el juego está cerrado.
-- Reenvío: cada envío es una versión nueva; nunca se borran versiones anteriores.
+- Reenvío: cada envío es una versión nueva; nunca se borran versiones anteriores. Solo se acepta una versión nueva si no hay envío previo o si la última versión está por_corregir; pendiente → 409 "Tu respuesta está en revisión"; calificada → 409 "Esta respuesta ya fue calificada". Las respuestas autocorregidas (orden y lugar de la Misión 2) son de un solo intento salvo que el docente las reabra con por_corregir.
+- La retroalimentación automática solo dice Correcto o Incorrecto y nunca revela la clave.
 - Los mensajes y pantallas nunca dicen "perdiste" (tono de ánimo).
 
 ## 6. Formatos del campo respuestas.contenido (fijos)
@@ -68,10 +69,11 @@ Lo que la base ya garantiza (NO reimplementar en Python):
 - tipo_respuesta = orden: {"orden": ["T-02", "T-01", "T-03"]}; debe ser una permutación exacta de las opciones del reto.
 - tipo_respuesta = lugar: {"lugares": {"T-01": "sierra_central", "T-02": "valle_mantaro", "T-03": "huamachuco"}}; los valores deben ser ids de las opciones del reto.
 - Claves de criterios auto: orden -> {"fuente": "T-01", "posicion": 1}; lugar -> {"fuente": "T-01", "lugar": "sierra_central"}.
+- Misión 4: evidencias de 2 a 4 códigos distintos, todos existentes en fuentes.
 
 ## 7. API (17 operaciones)
 
-Brigada (cabecera X-Codigo-Brigada): POST /api/ingreso; GET /api/misiones (devuelve {"juego_cerrado": bool, "misiones": [...]} con las 4 misiones y su estado: cerrada|abierta|enviada|calificada); GET /api/misiones/{id} (fuentes y retos con criterios SIN clave; responde 403 si la misión está inactiva; las opciones de los retos orden y lugar salen MEZCLADAS de forma estable por brigada y el orden correcto nunca sale del servidor; en la Misión 4 incluye evidencias_disponibles con fuentes de misiones activas distintas de la 4); POST /api/respuestas; GET /api/respuestas?mision={id}; GET /api/final (solo con el juego cerrado).
+Brigada (cabecera X-Codigo-Brigada): POST /api/ingreso; GET /api/misiones (devuelve {"juego_cerrado": bool, "misiones": [...]} con las 4 misiones y su estado: cerrada|abierta|enviada|calificada); GET /api/misiones/{id} (fuentes y retos con criterios SIN clave; responde 403 si la misión está inactiva; las opciones de los retos orden y lugar salen MEZCLADAS de forma estable por brigada y el orden correcto nunca sale del servidor; en la Misión 4 incluye evidencias_disponibles con fuentes de misiones activas distintas de la 4); POST /api/respuestas (cuerpo {reto_id, contenido}; 201; 403 si el juego está cerrado o la misión está inactiva; 404 si el reto no existe; 409 si el reenvío no está permitido; 422 si el contenido es inválido); GET /api/respuestas?mision={id} (todas las versiones de la brigada con es_vigente, puntos, puntos_max y calificaciones); GET /api/final (solo con el juego cerrado).
 
 Pública: GET /api/ranking (incluye si el juego está cerrado).
 
@@ -96,4 +98,5 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 - Prompt 1 (base: config, database, seguridad, main, routers vacíos, scripts/verificar_base.py): validado contra Supabase con 13/13 (la causa del 503 PGRST002 era la Data API desactivada en el panel de Supabase, ya activada).
 - Prompt 2 (brigadas e ingreso): hecho.
 - Prompt 3 (misiones): hecho.
-- Siguiente: respuestas (envío con versiones, autocorrección de la Misión 2 y consulta).
+- Prompt 4 (respuestas y autocorrección): hecho.
+- Siguiente: docente (pendientes, detalle de respuesta, calificación, ajustes, cierre).

@@ -185,3 +185,10 @@ insert into brigadas (nombre, codigo) values
   ('Cronistas',           'PRUEBA-2'),
   ('Intérpretes',         'PRUEBA-3'),
   ('Reconstruccionistas', 'PRUEBA-4');
+-- =====================================================================
+-- ACTUALIZACION QUE SE HIZO
+-- =====================================================================
+  update criterios
+   set descripcion = regexp_replace(descripcion, ' \(\d\.[^)]\)$', '')
+ where califica = 'auto'
+   and descripcion ~ ' \(\d\.[^)]\)$';
