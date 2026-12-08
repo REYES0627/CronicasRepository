@@ -11,6 +11,8 @@ from app.schemas import (
     BrigadaSalida,
     IntegranteEntrada,
     IntegranteSalida,
+    MisionActivaEntrada,
+    MisionDocente,
 )
 from app.seguridad import requerir_docente
 
@@ -282,3 +284,53 @@ def agregar_integrante(
         nombre=fila["nombre"],
         rol=fila["rol"],
     )
+
+
+@router.get("/api/docente/misiones", response_model=list[MisionDocente])
+def listar_misiones_docente(_: None = Depends(requerir_docente)):
+    """Lista las 4 misiones ordenadas por numero."""
+    try:
+        filas = (
+            get_db()
+            .table("misiones")
+            .select("id, numero, titulo, capacidad, puntaje_max, activa")
+            .order("numero")
+            .execute()
+            .data
+            or []
+        )
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    return filas
+
+
+@router.patch(
+    "/api/docente/misiones/{mision_id}",
+    response_model=MisionDocente,
+)
+def actualizar_mision(
+    mision_id: int,
+    datos: MisionActivaEntrada,
+    _: None = Depends(requerir_docente),
+):
+    """Activa o cierra una mision existente."""
+    try:
+        filas = (
+            get_db()
+            .table("misiones")
+            .update({"activa": datos.activa})
+            .eq("id", mision_id)
+            .execute()
+            .data
+            or []
+        )
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    if not filas:
+        raise HTTPException(
+            status_code=404, detail="La misión no existe"
+        )
+
+    return filas[0]

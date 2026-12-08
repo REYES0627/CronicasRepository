@@ -80,3 +80,105 @@ class BrigadaSalida(BaseModel):
     activa: bool
     creada_en: datetime
     integrantes: list[IntegranteSalida] = Field(default_factory=list)
+
+
+class MisionResumen(BaseModel):
+    """Resumen de una mision con el avance de la brigada."""
+
+    id: int
+    numero: int
+    titulo: str
+    capacidad: str
+    puntaje_max: int
+    activa: bool
+    estado: Literal["cerrada", "abierta", "enviada", "calificada"]
+    retos_total: int
+    retos_enviados: int
+    retos_calificados: int
+    retos_por_corregir: int
+    puntos: int
+    porcentaje: int
+    sello: bool
+
+
+class MisionesSalida(BaseModel):
+    """Listado de misiones con el estado global del juego."""
+
+    juego_cerrado: bool
+    misiones: list[MisionResumen]
+
+
+class CriterioPublico(BaseModel):
+    """Criterio visible para la brigada, sin la clave de correccion."""
+
+    id: UUID
+    descripcion: str
+    puntos_max: int
+    califica: Literal["docente", "auto"]
+
+
+class RetoPublico(BaseModel):
+    """Reto visible para la brigada."""
+
+    id: UUID
+    orden: int
+    enunciado: str
+    tipo_respuesta: Literal["texto", "orden", "lugar"]
+    fuente_codigo: str | None = None
+    opciones: list | None = None
+    criterios: list[CriterioPublico] = Field(default_factory=list)
+
+
+class FuentePublica(BaseModel):
+    """Fuente visible para la brigada."""
+
+    codigo: str
+    tipo: str
+    titulo: str
+    autor: str | None = None
+    fecha: str | None = None
+    lugar: str | None = None
+    contenido: str | None = None
+    imagen_url: str | None = None
+    referencia: str | None = None
+    licencia: str | None = None
+
+
+class EvidenciaDisponible(BaseModel):
+    """Fuente que puede citarse como evidencia en la Mision 4."""
+
+    codigo: str
+    titulo: str
+
+
+class MisionDetalle(BaseModel):
+    """Detalle completo de una mision activa."""
+
+    id: int
+    numero: int
+    titulo: str
+    capacidad: str
+    puntaje_max: int
+    mensaje_sombra: str | None = None
+    fuentes: list[FuentePublica] = Field(default_factory=list)
+    retos: list[RetoPublico] = Field(default_factory=list)
+    evidencias_disponibles: list[EvidenciaDisponible] = Field(
+        default_factory=list
+    )
+
+
+class MisionDocente(BaseModel):
+    """Mision tal como la ve el docente."""
+
+    id: int
+    numero: int
+    titulo: str
+    capacidad: str
+    puntaje_max: int
+    activa: bool
+
+
+class MisionActivaEntrada(BaseModel):
+    """Cuerpo para activar o cerrar una mision."""
+
+    activa: bool
