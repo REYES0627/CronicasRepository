@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260" width="200" height="260" role="img" aria-label="La Sombra, una silueta oscura sin rostro">
+  <defs>
+    <radialGradient id="base-difuminada" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2A2C30" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0F1012" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="100" cy="246" rx="82" ry="12" fill="url(#base-difuminada)"/>
+  <path d="M100 8 C76 8 60 30 58 62 C56 88 63 106 67 120 L55 154 C43 188 39 212 35 234 L74 244 C84 224 88 206 90 186 C92 199 94 214 96 234 L104 234 C106 214 108 199 110 186 C112 206 116 224 126 244 L165 234 C161 212 157 188 145 154 L133 120 C137 106 144 88 142 62 C140 30 124 8 100 8 Z" fill="#0F1012" stroke="#2A2C30" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M64 66 C66 36 80 22 100 22 C120 22 134 36 136 66 C130 46 117 36 100 36 C83 36 70 46 64 66 Z" fill="#0F1012" stroke="#2A2C30" stroke-width="1.5"/>
+  <ellipse cx="100" cy="72" rx="27" ry="31" fill="#0F1012" stroke="#2A2C30" stroke-width="2"/>
+  <path d="M30 242 C46 236 62 240 76 244 C92 249 108 249 124 244 C138 240 154 236 170 242 C152 252 124 256 100 256 C76 256 48 252 30 242 Z" fill="#0F1012" opacity="0.65"/>
+</svg>

@@ -26,6 +26,7 @@ Aplicación web para aulas: brigadas de estudiantes resuelven 4 misiones sobre l
 - Un solo proyecto: FastAPI sirve la API (/api/...) y las páginas de static/. Es el ÚNICO que habla con Supabase, con la clave de servicio. El navegador nunca recibe esa clave.
 - app/main.py: crea la app, incluye los 5 routers y monta StaticFiles en "/" AL FINAL (si no, tapa las rutas /api).
 - app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint; ranking.py atiende también GET /api/final), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), app/services/calificacion.py (validar_calificacion, función pura), app/services/final.py (textos_nivel, mision_a_reforzar, MENSAJE_CIERRE y NOTA_NIVEL; funciones puras), scripts/ (verificaciones), static/ (páginas, css, js, img).
+- Frontend ya construido: static/index.html, misiones.html, css/base.css, css/archivo.css, js/api.js (Cronicas.api), js/sesion.js (Cronicas.sesion), js/ingreso.js, js/misiones.js, img/sombra.svg, img/sello-404.svg. scripts/probar_frontend.py revisa el frontend sin navegador.
 - Autenticación sin cuentas: la brigada envía su código en la cabecera X-Codigo-Brigada (se normaliza strip().upper()); el docente envía su clave en X-Clave-Docente (comparar con secrets.compare_digest). Dependencias: obtener_brigada y requerir_docente.
 - Errores: HTTPException con mensajes en español, sin exponer valores de claves.
 
@@ -94,6 +95,20 @@ Docente (resultados): GET /api/docente/resultados (ranking completo con códigos
 - Paleta: carbón #202124, marrón #76543B, pergamino #E8D9B5, rojo oscuro #8C3030, oro #B99A56. Títulos en serif, textos largos en sans serif clara.
 - La Sombra: personaje abstracto (silueta SVG sin rostro), sin rasgos de personas, países o bandos reales.
 
+### Convenciones técnicas del frontend (obligatorias)
+
+- Scripts clásicos con `defer`, sin módulos ES.
+- Objeto global `window.Cronicas` con `api` y `sesion`.
+- Prohibido `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` y `eval`.
+- Sin scripts en línea ni atributos `on*`.
+- Todo texto del servidor se inserta con `textContent`.
+- Sin recursos externos.
+- Código de brigada en `localStorage` ("cronicas_codigo", "cronicas_nombre") y clave del docente en `sessionStorage` ("cronicas_clave_docente").
+- El navegador no calcula puntajes ni niveles.
+- Rojo #8C3030 solo como fondo con texto pergamino o como texto sobre pergamino (nunca como texto sobre carbón).
+- Sondeo con `Cronicas.api.iniciarSondeo` (5 s, se pausa con la pestaña oculta, repintar solo si cambian los datos).
+- Cada prompt de frontend debe pasar `scripts/probar_frontend.py`.
+
 ## 9. Forma de trabajo
 
 El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt es pequeño y verificable. Antes de empezar, leer este archivo y los archivos que el prompt mencione. No avanzar a la siguiente etapa por cuenta propia.
@@ -105,4 +120,5 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 - Prompt 3 (misiones): hecho.
 - Prompt 4 (respuestas y autocorrección): hecho.
 - Prompt 5 (docente): hecho.
-- Prompt 6 (ranking, final y resultados) hecho: backend completo con 20 operaciones; siguiente: frontend de brigada (ingreso, misiones y misión).
+- Prompt 6 (ranking, final y resultados) hecho: backend completo con 20 operaciones.
+- Prompt 7 (base visual, ingreso y misiones) hecho; siguiente: mision.html con los cuatro tipos de respuesta.

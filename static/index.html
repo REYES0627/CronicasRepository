@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crónicas de Resistencia · Ingreso</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/archivo.css">
+</head>
+<body>
+  <main class="contenedor portada">
+    <header class="portada__cabecera">
+      <p class="portada__antetitulo">
+        Archivo General de la Nación · 2040
+      </p>
+      <h1 class="portada__titulo">CRÓNICAS DE RESISTENCIA</h1>
+      <p class="portada__lema">
+        La historia fue alterada. Tu misión es reconstruirla
+      </p>
+    </header>
+
+    <div class="portada__sombra">
+      <img src="img/sombra.svg" alt="La Sombra, una silueta oscura sin rostro" width="200" height="260">
+    </div>
+
+    <p class="mensaje-sombra">
+      Los documentos ya no dicen lo que decían. ¿Se atreven a restaurarlos?
+    </p>
+
+    <section class="documento portada__documento" aria-labelledby="premisa-titulo">
+      <h2 id="premisa-titulo">El archivo está en peligro</h2>
+      <p>
+        Es el año 2040 y el Archivo General de la Nación fue vulnerado.
+        Varios documentos quedaron incompletos y desordenados, y sin ellos
+        es difícil entender cómo se desarrolló la Campaña de La Breña.
+        Ustedes son los historiadores convocados para poner orden en la
+        historia del Perú. El caso que les toca es La Breña (1881-1883).
+      </p>
+    </section>
+
+    <form id="formulario-ingreso" class="formulario-ingreso" novalidate>
+      <div class="campo">
+        <label for="codigo-brigada">Código de brigada</label>
+        <input id="codigo-brigada" name="codigo" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      </div>
+      <div id="avisos-ingreso" class="aviso aviso-error oculto" role="alert" aria-live="assertive"></div>
+      <button id="boton-entrar" class="boton" type="submit">Entrar al archivo</button>
+    </form>
+
+    <nav class="enlaces-secundarios" aria-label="Otras opciones">
+      <a href="ranking.html">Ver el ranking</a>
+      <a class="enlace-pequeno" href="docente/login.html">Soy docente</a>
+    </nav>
+  </main>
+
+  <script src="js/sesion.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/ingreso.js" defer></script>
+</body>
+</html>

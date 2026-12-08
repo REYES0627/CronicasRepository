@@ -1,0 +1,227 @@
+/* Base visual de Crónicas de Resistencia. */
+
+:root {
+  --carbon: #202124;
+  --marron: #76543B;
+  --pergamino: #E8D9B5;
+  --rojo: #8C3030;
+  --oro: #B99A56;
+  --carbon-claro: #2A2C30;
+  --casi-negro: #111214;
+  --fuente-titulos: Georgia, "Times New Roman", serif;
+  --fuente-textos: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--carbon);
+  color: var(--pergamino);
+  font-family: var(--fuente-textos);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin-top: 0;
+  font-family: var(--fuente-titulos);
+  line-height: 1.2;
+}
+
+p {
+  margin-top: 0;
+}
+
+a {
+  color: var(--oro);
+}
+
+a:hover {
+  color: var(--pergamino);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.contenedor {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--marron);
+}
+
+.encabezado h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.encabezado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.encabezado__brigada {
+  margin: 0.15rem 0 0;
+  color: var(--oro);
+  font-weight: 700;
+}
+
+.boton,
+.boton-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.65rem 1.1rem;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.boton {
+  background-color: var(--oro);
+  color: var(--carbon);
+  border-color: var(--oro);
+}
+
+.boton:hover {
+  background-color: var(--pergamino);
+  border-color: var(--pergamino);
+}
+
+.boton-secundario {
+  background-color: transparent;
+  color: var(--pergamino);
+  border-color: var(--pergamino);
+}
+
+.boton-secundario:hover {
+  background-color: var(--pergamino);
+  color: var(--carbon);
+}
+
+.boton:disabled,
+.boton-secundario:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.campo {
+  margin-bottom: 1rem;
+}
+
+.campo label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--marron);
+  border-radius: 6px;
+  background-color: var(--pergamino);
+  color: var(--carbon);
+  font: inherit;
+}
+
+.campo input::placeholder,
+.campo textarea::placeholder {
+  color: var(--marron);
+}
+
+.aviso {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--marron);
+  border-radius: 6px;
+  background-color: var(--carbon-claro);
+  color: var(--pergamino);
+}
+
+.aviso-error {
+  background-color: var(--rojo);
+  border-color: var(--rojo);
+  color: var(--pergamino);
+  font-weight: 700;
+}
+
+.oculto {
+  display: none !important;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 720px) {
+  .contenedor {
+    padding: 1.5rem;
+  }
+
+  .encabezado h1 {
+    font-size: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

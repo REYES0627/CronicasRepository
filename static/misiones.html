@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Misiones · Crónicas de Resistencia</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/archivo.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header class="encabezado">
+      <div>
+        <h1>Misiones</h1>
+        <p id="nombre-brigada" class="encabezado__brigada"></p>
+      </div>
+      <div class="encabezado__acciones">
+        <a class="boton-secundario" href="ranking.html">Ranking</a>
+        <button id="boton-salir" class="boton-secundario" type="button">Salir</button>
+      </div>
+    </header>
+
+    <div id="avisos-misiones" class="aviso oculto" role="status" aria-live="polite"></div>
+
+    <p class="nota-actualizacion">
+      Esta pantalla se actualiza sola cada 5 segundos
+    </p>
+
+    <section class="rejilla-misiones" aria-label="Lista de misiones">
+      <p id="estado-carga" class="documento">Cargando el archivo…</p>
+    </section>
+  </main>
+
+  <script src="js/sesion.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/misiones.js" defer></script>
+</body>
+</html>
