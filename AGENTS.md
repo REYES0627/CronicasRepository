@@ -69,7 +69,7 @@ Lo que la base ya garantiza (NO reimplementar en Python):
 - tipo_respuesta = lugar: {"lugares": {"T-01": "sierra_central", "T-02": "valle_mantaro", "T-03": "huamachuco"}}; los valores deben ser ids de las opciones del reto.
 - Claves de criterios auto: orden -> {"fuente": "T-01", "posicion": 1}; lugar -> {"fuente": "T-01", "lugar": "sierra_central"}.
 
-## 7. API (15 operaciones)
+## 7. API (16 operaciones)
 
 Brigada (cabecera X-Codigo-Brigada): POST /api/ingreso; GET /api/misiones (activas, con avance); GET /api/misiones/{id} (fuentes y retos con criterios SIN clave); POST /api/respuestas; GET /api/respuestas?mision={id}; GET /api/final (solo con el juego cerrado).
 
@@ -77,7 +77,7 @@ Pública: GET /api/ranking (incluye si el juego está cerrado).
 
 Docente (cabecera X-Clave-Docente): GET y POST /api/docente/brigadas; PATCH /api/docente/misiones/{id}; GET /api/docente/pendientes; GET /api/docente/respuestas/{id}; PUT /api/docente/respuestas/{id}/calificacion; POST /api/docente/ajustes; POST /api/docente/cierre.
 
-Pendiente por decidir (se definirá en un prompt): ruta para registrar integrantes de una brigada.
+Docente: POST /api/docente/brigadas/{id}/integrantes (agrega un integrante; máximo 10 por brigada). La API tiene 16 operaciones.
 
 ## 8. Frontend (resumen)
 
@@ -93,5 +93,6 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 
 ## 10. Estado actual
 
-- Prompt 1 (base: config, database, seguridad, main, routers vacíos, scripts/verificar_base.py): código listo; falta validar contra Supabase (estaba devolviendo 503 PGRST002).
-- Siguiente: brigadas e ingreso.
+- Prompt 1 (base: config, database, seguridad, main, routers vacíos, scripts/verificar_base.py): validado contra Supabase con 13/13 (la causa del 503 PGRST002 era la Data API desactivada en el panel de Supabase, ya activada).
+- Prompt 2 (brigadas e ingreso): hecho.
+- Siguiente: misiones (listado con avance, detalle sin claves, activar o cerrar).
