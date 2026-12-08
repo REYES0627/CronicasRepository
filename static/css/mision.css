@@ -1,0 +1,374 @@
+/* Estilos propios de la pantalla de misión. */
+
+textarea,
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--marron);
+  border-radius: 6px;
+  background-color: var(--pergamino);
+  color: var(--carbon);
+  font: inherit;
+}
+
+textarea {
+  min-height: 10rem;
+  resize: vertical;
+}
+
+.enlace-volver {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+
+.capacidad-mision {
+  margin: 0.15rem 0 0;
+  color: var(--oro);
+}
+
+.estado-carga {
+  margin: 1rem 0;
+  color: var(--oro);
+  font-weight: 700;
+}
+
+.resumen-mision {
+  margin-bottom: 1.25rem;
+}
+
+/* Fuentes del archivo */
+
+.fuente {
+  padding-top: 1.25rem;
+}
+
+.fuente .barra-negra {
+  margin-bottom: 0.75rem;
+}
+
+.fuente__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.fuente__cabecera h3 {
+  margin: 0;
+}
+
+.etiqueta-codigo {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 3px;
+  background-color: var(--marron);
+  color: var(--pergamino);
+  font-family: "Courier New", Courier, monospace;
+  font-weight: 700;
+}
+
+.fuente__tipo {
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+
+.fuente__metadatos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0.5rem 0;
+}
+
+.fuente__metadatos dt {
+  font-weight: 700;
+}
+
+.fuente__metadatos dd {
+  margin: 0;
+}
+
+.fuente__imagen {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border: 1px solid var(--marron);
+}
+
+.fuente__contenido {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fuente__referencia,
+.fuente__licencia {
+  font-size: 0.9rem;
+}
+
+/* Retos */
+
+.reto {
+  margin-top: 1.25rem;
+}
+
+.reto__fuente a {
+  font-weight: 700;
+}
+
+.reto__evaluacion {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.criterios-lista {
+  margin: 0 0 0.75rem;
+  padding-left: 1.2rem;
+}
+
+.criterios-lista li {
+  margin-bottom: 0.2rem;
+}
+
+.zona-estado {
+  margin: 0.75rem 0;
+  border-radius: 4px;
+}
+
+.zona-estado:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 3px;
+}
+
+.version-reto {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.puntos-reto {
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+
+.nota-reto {
+  margin: 0.5rem 0 0;
+}
+
+.resultado-criterio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(118, 84, 59, 0.3);
+}
+
+.resultado-criterio__descripcion {
+  flex: 1 1 10rem;
+  font-weight: 700;
+}
+
+.resultado-criterio__puntos {
+  white-space: nowrap;
+}
+
+.resultado-criterio__retro {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.zona-respuesta {
+  margin-top: 0.75rem;
+}
+
+.formulario-reto {
+  margin: 0;
+}
+
+/* Orden de acontecimientos */
+
+.lista-orden {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-orden li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(118, 84, 59, 0.3);
+}
+
+.lista-orden__posicion {
+  min-width: 1.5rem;
+  font-weight: 700;
+}
+
+.lista-orden__codigo {
+  font-family: "Courier New", Courier, monospace;
+  font-weight: 700;
+}
+
+.lista-orden__titulo {
+  flex: 1 1 8rem;
+}
+
+.lista-orden button {
+  min-height: 44px;
+}
+
+/* Ubicación de acontecimientos */
+
+.lugares-rejilla {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+.lugar-campo label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+/* Evidencias */
+
+.evidencias {
+  margin: 0.75rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.evidencias legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.evidencias label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+.evidencias input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--marron);
+}
+
+.evidencias input[type="checkbox"]:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.contador {
+  margin: 0.25rem 0 0;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+/* Confirmación y contenido enviado */
+
+.confirmacion {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 2px solid var(--oro);
+  border-radius: 6px;
+  background-color: var(--carbon-claro);
+  color: var(--pergamino);
+}
+
+.confirmacion p {
+  color: var(--pergamino);
+}
+
+.confirmacion__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.texto-plano {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lista-enviada {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.evidencias-enviadas__titulo {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+}
+
+/* Botones y enlaces dentro de las tarjetas de pergamino */
+
+.documento a {
+  color: var(--rojo);
+  font-weight: 700;
+}
+
+.documento a:hover {
+  color: var(--marron);
+}
+
+.documento .boton-secundario {
+  color: var(--marron);
+  border-color: var(--marron);
+}
+
+.documento .boton-secundario:hover {
+  background-color: var(--marron);
+  color: var(--pergamino);
+}
+
+.confirmacion .boton-secundario {
+  color: var(--pergamino);
+  border-color: var(--pergamino);
+}
+
+.confirmacion .boton-secundario:hover {
+  background-color: var(--pergamino);
+  color: var(--carbon);
+}
+
+/* La Sombra en la pantalla de misión */
+
+.mensaje-sombra img {
+  display: block;
+  width: 6rem;
+  height: auto;
+  margin: 0 auto 0.5rem;
+}
+
+.mensaje-sombra p {
+  margin: 0;
+}
+
+/* Estados */
+
+.insignia--corregir {
+  background-color: var(--rojo);
+  color: var(--pergamino);
+}
+
+@media (min-width: 720px) {
+  .fuente__metadatos {
+    grid-template-columns: max-content 1fr;
+  }
+
+  .lugares-rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

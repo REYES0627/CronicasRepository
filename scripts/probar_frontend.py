@@ -30,6 +30,7 @@ STATIC = RAIZ_PROYECTO / "static"
 PAGINAS = [
     ("index.html", "/"),
     ("misiones.html", "/misiones.html"),
+    ("mision.html", "/mision.html"),
 ]
 
 JS_ETAPA = [
@@ -37,6 +38,8 @@ JS_ETAPA = [
     "js/sesion.js",
     "js/ingreso.js",
     "js/misiones.js",
+    "js/mision-logica.js",
+    "js/mision.js",
 ]
 
 CSS_ETAPA = ["css/base.css", "css/archivo.css"]
@@ -44,23 +47,26 @@ CSS_ETAPA = ["css/base.css", "css/archivo.css"]
 ARCHIVOS_ETAPA = [
     "static/css/base.css",
     "static/css/archivo.css",
+    "static/css/mision.css",
     "static/img/sombra.svg",
     "static/img/sello-404.svg",
     "static/js/api.js",
     "static/js/sesion.js",
     "static/js/ingreso.js",
     "static/js/misiones.js",
+    "static/js/mision-logica.js",
+    "static/js/mision.js",
     "static/index.html",
     "static/misiones.html",
+    "static/mision.html",
     "scripts/probar_frontend.py",
+    "scripts/probar_logica_mision.js",
     "AGENTS.md",
 ]
 
 ARCHIVOS_VACIOS = [
-    "static/mision.html",
     "static/ranking.html",
     "static/final.html",
-    "static/js/mision.js",
     "static/js/ranking.js",
     "static/js/final.js",
     "static/js/docente.js",
@@ -111,6 +117,8 @@ class AnalizadorHtml(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.recursos: list[tuple[str, str, str]] = []
+        self.hojas: list[str] = []
+        self.scripts: list[dict] = []
         self.scripts_con_codigo: list[str] = []
         self.atributos_on: list[tuple[str, str]] = []
         self._en_script = False
@@ -124,6 +132,8 @@ class AnalizadorHtml(HTMLParser):
                 self.atributos_on.append((tag, nombre))
 
         if tag == "link" and atributos.get("href"):
+            if "stylesheet" in (atributos.get("rel") or "").lower():
+                self.hojas.append(atributos["href"])
             self.recursos.append(("link", "href", atributos["href"]))
         elif tag == "img" and atributos.get("src"):
             self.recursos.append(("img", "src", atributos["src"]))
@@ -134,6 +144,12 @@ class AnalizadorHtml(HTMLParser):
             if atributos.get("src"):
                 self.recursos.append(
                     ("script", "src", atributos["src"])
+                )
+                self.scripts.append(
+                    {
+                        "src": atributos["src"],
+                        "defer": "defer" in atributos,
+                    }
                 )
 
     def handle_endtag(self, tag: str) -> None:
@@ -276,8 +292,10 @@ def comprobar_contenido() -> None:
     for rel in [
         "index.html",
         "misiones.html",
+        "mision.html",
         "css/base.css",
         "css/archivo.css",
+        "css/mision.css",
     ]:
         texto = (STATIC / rel).read_text(encoding="utf-8")
         if "perdiste" in texto.lower():
@@ -456,6 +474,117 @@ def comprobar_vacios() -> None:
     informar("i", not problemas, f"problemas={problemas}")
 
 
+def comprobar_carga_mision(cliente) -> None:
+    """Comprueba el orden de CSS y scripts de la pantalla de mision."""
+    respuesta = cliente.get("/mision.html")
+    contenido = respuesta.text
+    analizador = AnalizadorHtml()
+    analizador.feed(contenido)
+    analizador.close()
+
+    hojas_esperadas = [
+        "css/base.css",
+        "css/archivo.css",
+        "css/mision.css",
+    ]
+    scripts_esperados = [
+        "js/sesion.js",
+        "js/api.js",
+        "js/mision-logica.js",
+        "js/mision.js",
+    ]
+    hojas = [hoja.strip() for hoja in analizador.hojas]
+    scripts = [
+        script["src"].strip() for script in analizador.scripts
+    ]
+    todos_defer = all(
+        script["defer"] for script in analizador.scripts
+    )
+    css = cliente.get("/css/mision.css")
+
+    informar(
+        "j",
+        respuesta.status_code == 200
+        and hojas == hojas_esperadas
+        and scripts == scripts_esperados
+        and bool(analizador.scripts)
+        and todos_defer
+        and css.status_code == 200,
+        f"hojas={hojas}, scripts={scripts},"
+        f" defer={todos_defer}, GET /css/mision.css ->"
+        f" {css.status_code}",
+    )
+
+
+def comprobar_node_logica() -> None:
+    """Ejecuta la prueba de logica pura con node si esta disponible."""
+    node = shutil.which("node")
+    if not node:
+        informar("k", True, "OMITIDO: node no está instalado")
+        return
+
+    proceso = subprocess.run(
+        [
+            node,
+            str(RAIZ_PROYECTO / "scripts" / "probar_logica_mision.js"),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(RAIZ_PROYECTO),
+    )
+    salida = (proceso.stdout or "").strip()
+    errores = (proceso.stderr or "").strip()
+    if salida:
+        print(salida)
+    if errores:
+        print(errores)
+    informar(
+        "k",
+        proceso.returncode == 0,
+        "node scripts/probar_logica_mision.js -> código "
+        f"{proceso.returncode}",
+    )
+
+
+def comprobar_borradores() -> None:
+    """Comprueba las claves de borrador y las rutas de mision.js."""
+    texto = (STATIC / "js" / "mision.js").read_text(
+        encoding="utf-8"
+    )
+    llamadas = re.findall(
+        r"localStorage\.setItem\(\s*([^,]+),", texto
+    )
+    problemas = []
+    for argumento in llamadas:
+        argumento = argumento.strip()
+        if argumento.startswith(("'", '"')):
+            literal = argumento.strip("'\"")
+            if not literal.startswith("cronicas_"):
+                problemas.append(
+                    f"clave no permitida: {argumento}"
+                )
+        elif "claveBorrador" not in argumento:
+            problemas.append(
+                f"clave no verificable: {argumento}"
+            )
+    if not llamadas:
+        problemas.append(
+            "no hay llamadas a localStorage.setItem"
+        )
+    if "/api/respuestas" not in texto:
+        problemas.append("falta la ruta /api/respuestas")
+    if "iniciarSondeo" not in texto:
+        problemas.append("falta iniciarSondeo")
+
+    informar(
+        "l",
+        not problemas,
+        f"llamadas_setItem={llamadas}, problemas={problemas}",
+    )
+
+
 def probar_paginas(cliente) -> None:
     """Ejecuta las comprobaciones propias de cada pagina."""
     for nombre, url in PAGINAS:
@@ -464,7 +593,9 @@ def probar_paginas(cliente) -> None:
 
 
 def main() -> int:
-    print("Pruebas del frontend de brigada: ingreso y misiones")
+    print(
+        "Pruebas del frontend de brigada: ingreso, misiones y misión"
+    )
     print("-" * 60)
 
     cliente = TestClient(app, raise_server_exceptions=False)
@@ -477,6 +608,9 @@ def main() -> int:
     ejecutar_seguro("g", comprobar_codificacion)
     ejecutar_seguro("h", comprobar_api, cliente)
     ejecutar_seguro("i", comprobar_vacios)
+    ejecutar_seguro("j", comprobar_carga_mision, cliente)
+    ejecutar_seguro("k", comprobar_node_logica)
+    ejecutar_seguro("l", comprobar_borradores)
 
     correctas = sum(1 for resultado in resultados if resultado)
     total = len(resultados)

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Misión · Crónicas de Resistencia</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/archivo.css">
+  <link rel="stylesheet" href="css/mision.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header class="encabezado">
+      <div>
+        <a class="enlace-volver" href="misiones.html">← Misiones</a>
+        <h1 id="titulo-mision"></h1>
+        <p id="capacidad-mision" class="capacidad-mision"></p>
+      </div>
+      <div class="encabezado__acciones">
+        <a class="boton-secundario" href="ranking.html">Ranking</a>
+        <button id="boton-salir" class="boton-secundario" type="button">Salir</button>
+      </div>
+    </header>
+
+    <div id="avisos" class="aviso oculto" role="status" aria-live="polite"></div>
+
+    <section id="resumen-mision" class="documento resumen-mision oculto" aria-label="Resumen de la misión">
+      <div id="resumen-estado"></div>
+      <p id="resumen-puntos"></p>
+      <div id="resumen-barra"></div>
+      <p id="resumen-porcentaje" class="texto-porcentaje"></p>
+    </section>
+
+    <div id="mensaje-sombra"></div>
+
+    <p id="estado-carga" class="estado-carga">Cargando el archivo…</p>
+
+    <div id="contenido-mision" class="oculto">
+      <section aria-labelledby="titulo-documentos">
+        <h2 id="titulo-documentos">Documentos</h2>
+        <div id="fuentes"></div>
+      </section>
+
+      <section aria-labelledby="titulo-retos">
+        <h2 id="titulo-retos">Retos</h2>
+        <div id="retos"></div>
+      </section>
+    </div>
+
+    <div id="anuncios" class="solo-lectores" aria-live="polite"></div>
+  </main>
+
+  <script src="js/sesion.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/mision-logica.js" defer></script>
+  <script src="js/mision.js" defer></script>
+</body>
+</html>
