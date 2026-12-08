@@ -1,0 +1,97 @@
+# AGENTS.md — Crónicas de Resistencia
+
+Aplicación web para aulas: brigadas de estudiantes resuelven 4 misiones sobre la Campaña de La Breña (1881-1883) y el docente las califica con una rúbrica. Este archivo manda en todas las sesiones.
+
+## 1. Reglas absolutas (nunca romper)
+
+1. PROHIBIDO hacer commits. No ejecutar git add, commit, push, stash, reset, checkout de archivos ni nada que cambie el historial o el índice. Solo git de lectura (status, diff, log, check-ignore). Los commits los hace únicamente el usuario.
+2. Nunca imprimir, registrar ni copiar valores del .env (URL de Supabase, claves, clave del docente). Para confirmarlos, mostrar solo "definida" o su longitud.
+3. No modificar .env, sql/, pyproject.toml ni uv.lock, ni instalar dependencias, salvo que el prompt lo pida de forma explícita.
+4. Nunca ejecutar sql/schema.sql ni sql/seed.sql, ni ninguna DDL (create, alter, drop, revoke, grant), ni NOTIFY pgrst.
+5. Escrituras en la base de datos: solo si el prompt las autoriza, solo sobre brigadas con codigo que empiece por PRUEBA- y limpiando lo creado al terminar. Por defecto todo acceso a Supabase es de solo lectura.
+6. Hacer solo lo que pide el prompt. Si algo falla fuera del alcance, reportarlo; no arreglarlo por iniciativa propia. Si el prompt contradice este archivo, detenerse y preguntar.
+7. Entregar siempre al final: archivos creados o modificados, salida completa de las verificaciones (sin secretos), desviaciones y problemas encontrados.
+
+## 2. Entorno y convenciones
+
+- Python 3.13, gestionado con uv. Ejecutar siempre con uv run (por ejemplo uv run fastapi dev app/main.py).
+- El usuario trabaja en Windows con PowerShell: no usar comandos exclusivos de bash en instrucciones ni scripts.
+- Archivos: UTF-8 sin BOM, saltos de línea LF. Excepción de lectura: el .env actual tiene BOM, por eso se carga con encoding="utf-8-sig".
+- Idioma: comentarios, mensajes de error y textos al usuario en español. Identificadores (variables, funciones, rutas, campos JSON) en español sin tildes ni ñ.
+- Frontend: HTML, CSS y JavaScript puros, sin frameworks ni bibliotecas externas ni build.
+- Si el prompt incluye una verificación, ejecutarla y reportar el resultado real, incluso si falla.
+
+## 3. Arquitectura
+
+- Un solo proyecto: FastAPI sirve la API (/api/...) y las páginas de static/. Es el ÚNICO que habla con Supabase, con la clave de servicio. El navegador nunca recibe esa clave.
+- app/main.py: crea la app, incluye los 5 routers y monta StaticFiles en "/" AL FINAL (si no, tapa las rutas /api).
+- app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint), app/services/puntaje.py (autocorrección y utilidades de puntaje), scripts/ (verificaciones), static/ (páginas, css, js, img).
+- Autenticación sin cuentas: la brigada envía su código en la cabecera X-Codigo-Brigada (se normaliza strip().upper()); el docente envía su clave en X-Clave-Docente (comparar con secrets.compare_digest). Dependencias: obtener_brigada y requerir_docente.
+- Errores: HTTPException con mensajes en español, sin exponer valores de claves.
+
+## 4. Base de datos (ya creada y poblada en Supabase)
+
+Tablas con RLS sin políticas (solo la clave de servicio accede): juego (una fila, id=1, estado en_curso|cerrado), misiones, brigadas, integrantes, fuentes, retos, criterios, respuestas, calificaciones, ajustes.
+
+- misiones: numero 1-4, puntaje_max 30/30/30/60, activa (inician en false), mensaje_sombra.
+- brigadas: id uuid, nombre, codigo único en MAYÚSCULAS (mínimo 4 caracteres), activa. Las de prueba tienen codigo PRUEBA-1 a PRUEBA-4.
+- integrantes: brigada_id, nombre, rol (coordinador, analista, cronista, relator, verificador).
+- fuentes: codigo único (E-01..E-03, T-01..T-03, A-01..A-06), tipo, titulo, autor, fecha (texto), lugar, contenido, imagen_url, referencia, licencia, es_ficticia (true = dato de prueba).
+- retos: mision_id, fuente_id, orden, enunciado, tipo_respuesta (texto|orden|lugar), opciones jsonb. 10 retos.
+- criterios: reto_id, orden, descripcion, puntos_max, califica (docente|auto), clave jsonb. 27 criterios que suman 150. LA COLUMNA clave NUNCA SE ENVÍA A UNA BRIGADA.
+- respuestas: brigada_id, reto_id, version, contenido jsonb, estado (pendiente|calificada|por_corregir), creada_en.
+- calificaciones: respuesta_id, criterio_id, puntos, retroalimentacion. Única por (respuesta, criterio).
+- ajustes: brigada_id, tipo (desafio|archivo|otro, sin tilde), puntos distinto de 0, motivo obligatorio.
+
+Lo que la base ya garantiza (NO reimplementar en Python):
+
+- Un trigger asigna la versión de cada respuesta: al insertar NO enviar version.
+- Un trigger valida que el criterio pertenezca al reto de la respuesta y que los puntos no superen puntos_max.
+- Un trigger valida los bonos: desafio = +5 (máximo 2 por brigada), archivo = +5 (máximo 1), otro = cualquier valor distinto de 0.
+- Vistas (la API lee de ellas, nunca recalcula puntajes): v_respuestas_vigentes (última versión con calificaciones por brigada y reto), v_puntaje_mision (brigada_id, mision_id, numero, titulo, puntaje_max, puntos, porcentaje, sello con umbral 70 %), v_ranking (brigada_id, nombre, puntos_base, puntos_ajustes, puntos_mision4, total con tope 165, nivel solido|consolidacion|por_reforzar, posicion con desempate por Misión 4; solo brigadas activas), v_pendientes (bandeja del docente: respuesta_id, brigada, mision, reto_id, reto_orden, enunciado, version, creada_en).
+- Funciones RPC: calificar_respuesta(p_respuesta uuid, p_items jsonb, p_estado text) con items [{criterio_id, puntos, retroalimentacion}] y estado calificada|por_corregir; cerrar_juego(p_cerrado boolean).
+- Una versión reenviada pendiente no quita puntos: sigue contando la última versión ya calificada.
+
+## 5. Reglas del juego
+
+- Puntaje de brigada = suma de criterios de la última versión calificada de cada reto (150 base) + ajustes del docente (máximo 15), tope 165. La app solo suma; no hay fórmulas ocultas.
+- Niveles: 135 o más = solido; 90 a 134 = consolidacion; menos de 90 = por_reforzar. Empate: gana quien tiene más puntos en la Misión 4.
+- Autocorrección (solo Misión 2): retos de tipo orden y lugar, criterios con califica = auto, comparados con criterios.clave. Todo lo demás lo puntúa el docente.
+- Si todos los criterios de un reto son auto, la respuesta nace calificada (pasa por calificar_respuesta); si no, nace pendiente y entra a la bandeja.
+- No aceptar respuestas si la misión está inactiva o si el juego está cerrado.
+- Reenvío: cada envío es una versión nueva; nunca se borran versiones anteriores.
+- Los mensajes y pantallas nunca dicen "perdiste" (tono de ánimo).
+
+## 6. Formatos del campo respuestas.contenido (fijos)
+
+- tipo_respuesta = texto: {"texto": "..."}. En el reto de la Misión 4 se agrega {"evidencias": ["E-01", "T-02"]}; el backend verifica que cada código exista en fuentes.
+- tipo_respuesta = orden: {"orden": ["T-02", "T-01", "T-03"]}; debe ser una permutación exacta de las opciones del reto.
+- tipo_respuesta = lugar: {"lugares": {"T-01": "sierra_central", "T-02": "valle_mantaro", "T-03": "huamachuco"}}; los valores deben ser ids de las opciones del reto.
+- Claves de criterios auto: orden -> {"fuente": "T-01", "posicion": 1}; lugar -> {"fuente": "T-01", "lugar": "sierra_central"}.
+
+## 7. API (15 operaciones)
+
+Brigada (cabecera X-Codigo-Brigada): POST /api/ingreso; GET /api/misiones (activas, con avance); GET /api/misiones/{id} (fuentes y retos con criterios SIN clave); POST /api/respuestas; GET /api/respuestas?mision={id}; GET /api/final (solo con el juego cerrado).
+
+Pública: GET /api/ranking (incluye si el juego está cerrado).
+
+Docente (cabecera X-Clave-Docente): GET y POST /api/docente/brigadas; PATCH /api/docente/misiones/{id}; GET /api/docente/pendientes; GET /api/docente/respuestas/{id}; PUT /api/docente/respuestas/{id}/calificacion; POST /api/docente/ajustes; POST /api/docente/cierre.
+
+Pendiente por decidir (se definirá en un prompt): ruta para registrar integrantes de una brigada.
+
+## 8. Frontend (resumen)
+
+- Páginas: index, misiones, mision, ranking, final (brigada) y static/docente/* (login, brigadas, pendientes, calificar, ajustes, resultados, cierre).
+- La brigada guarda su código en el navegador y lo envía en cada consulta. Misiones y ranking consultan la API cada 5 s con fetch y se pausan si la pestaña no está visible.
+- Misión 2: orden con botones subir/bajar (sin arrastrar y soltar); ubicación elegida de una lista junto al mapa. Misión 4: evidencias elegidas por código.
+- Paleta: carbón #202124, marrón #76543B, pergamino #E8D9B5, rojo oscuro #8C3030, oro #B99A56. Títulos en serif, textos largos en sans serif clara.
+- La Sombra: personaje abstracto (silueta SVG sin rostro), sin rasgos de personas, países o bandos reales.
+
+## 9. Forma de trabajo
+
+El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt es pequeño y verificable. Antes de empezar, leer este archivo y los archivos que el prompt mencione. No avanzar a la siguiente etapa por cuenta propia.
+
+## 10. Estado actual
+
+- Prompt 1 (base: config, database, seguridad, main, routers vacíos, scripts/verificar_base.py): código listo; falta validar contra Supabase (estaba devolviendo 503 PGRST002).
+- Siguiente: brigadas e ingreso.
