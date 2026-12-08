@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 120" width="220" height="120" role="img" aria-label="Sello dorado de archivo restaurado">
+  <rect x="4" y="4" width="212" height="112" rx="14" ry="14" fill="none" stroke="#B99A56" stroke-width="6"/>
+  <rect x="15" y="15" width="190" height="90" rx="9" ry="9" fill="none" stroke="#B99A56" stroke-width="3"/>
+  <text x="110" y="50" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-weight="bold" letter-spacing="2" fill="#B99A56">ARCHIVO</text>
+  <text x="110" y="80" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-weight="bold" letter-spacing="2" fill="#B99A56">RESTAURADO</text>
+  <g fill="#B99A56">
+    <path d="M70 98 l5 4 l-5 4 l-5 -4 z"/>
+    <rect x="82" y="100" width="56" height="2"/>
+    <path d="M150 98 l5 4 l-5 4 l-5 -4 z"/>
+  </g>
+</svg>

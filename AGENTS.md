@@ -26,7 +26,7 @@ Aplicación web para aulas: brigadas de estudiantes resuelven 4 misiones sobre l
 - Un solo proyecto: FastAPI sirve la API (/api/...) y las páginas de static/. Es el ÚNICO que habla con Supabase, con la clave de servicio. El navegador nunca recibe esa clave.
 - app/main.py: crea la app, incluye los 5 routers y monta StaticFiles en "/" AL FINAL (si no, tapa las rutas /api).
 - app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint; ranking.py atiende también GET /api/final), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), app/services/calificacion.py (validar_calificacion, función pura), app/services/final.py (textos_nivel, mision_a_reforzar, MENSAJE_CIERRE y NOTA_NIVEL; funciones puras), scripts/ (verificaciones), static/ (páginas, css, js, img).
-- Frontend ya construido: static/index.html, misiones.html, mision.html, css/base.css, css/archivo.css, css/mision.css, js/api.js (Cronicas.api), js/sesion.js (Cronicas.sesion), js/ingreso.js, js/misiones.js, js/mision.js, js/mision-logica.js (Cronicas.logica: validaciones y utilidades puras), img/sombra.svg, img/sello-404.svg. scripts/probar_frontend.py revisa el frontend sin navegador y ejecuta scripts/probar_logica_mision.js con node.
+- Frontend ya construido: static/index.html, misiones.html, mision.html, ranking.html, final.html, css/base.css, css/archivo.css, css/mision.css, css/pantallas.css, js/api.js (Cronicas.api), js/sesion.js (Cronicas.sesion), js/ingreso.js, js/misiones.js, js/mision.js, js/mision-logica.js (Cronicas.logica: validaciones y utilidades puras), js/ranking.js, js/final.js, js/pantallas-logica.js (Cronicas.pantallas: textos y utilidades puras de ranking y pantalla final), img/sombra.svg, img/sello-404.svg, img/sello-restaurado.svg. scripts/probar_frontend.py revisa el frontend sin navegador y ejecuta scripts/probar_logica_mision.js y scripts/probar_logica_pantallas.js con node.
 - Autenticación sin cuentas: la brigada envía su código en la cabecera X-Codigo-Brigada (se normaliza strip().upper()); el docente envía su clave en X-Clave-Docente (comparar con secrets.compare_digest). Dependencias: obtener_brigada y requerir_docente.
 - Errores: HTTPException con mensajes en español, sin exponer valores de claves.
 
@@ -113,6 +113,12 @@ Docente (resultados): GET /api/docente/resultados (ranking completo con códigos
 - Los borradores de texto se guardan en `localStorage` con clave `cronicas_borrador_{codigo}_{reto}_v{n}`.
 - `imagen_url` solo se muestra si es una ruta local (`img/...`).
 - El envío pide confirmación dentro de la página (sin `window.confirm`).
+- El ranking es público y NO redirige a la pantalla final (misiones y mision sí lo hacen cuando `juego_cerrado` es true).
+- `final.html` vuelve a `misiones.html` solo cuando `/api/final` responde 403 "El juego aún no ha terminado".
+- Los textos de nivel, mensaje y sombra de la pantalla final vienen del servidor y se muestran tal cual.
+- Los niveles usan oro, pergamino y marrón, nunca rojo.
+- El sello dorado de archivo restaurado solo se muestra sobre fondo carbón.
+- Los "reconocimientos" del PDF no están definidos y no se inventan.
 
 ## 9. Forma de trabajo
 
@@ -127,4 +133,5 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 - Prompt 5 (docente): hecho.
 - Prompt 6 (ranking, final y resultados) hecho: backend completo con 20 operaciones.
 - Prompt 7 (base visual, ingreso y misiones) hecho.
-- Prompt 8 (pantalla de misión) hecho; siguiente: ranking.html y final.html.
+- Prompt 8 (pantalla de misión) hecho.
+- Prompt 9 (ranking y pantalla final) hecho; siguiente: panel del docente (login, brigadas, pendientes, calificar, ajustes, resultados y cierre).

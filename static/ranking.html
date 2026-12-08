@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ranking · Crónicas de Resistencia</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/archivo.css">
+  <link rel="stylesheet" href="css/pantallas.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header class="encabezado">
+      <div>
+        <a id="enlace-volver" href="index.html">← Inicio</a>
+        <h1>Ranking</h1>
+      </div>
+    </header>
+
+    <p class="nota-actualizacion">
+      Esta pantalla se actualiza sola cada 5 segundos
+    </p>
+
+    <div id="avisos" class="aviso aviso-final oculto" role="status" aria-live="polite"></div>
+
+    <div id="anuncios" class="solo-lectores" aria-live="polite"></div>
+
+    <div class="tabla-contenedor oculto" role="region" aria-label="Ranking de brigadas" tabindex="0">
+      <table class="tabla-ranking">
+        <caption class="solo-lectores">Puntaje y nivel de credibilidad de cada brigada</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pos.</th>
+            <th scope="col">Brigada</th>
+            <th scope="col">Puntaje</th>
+            <th scope="col">Nivel</th>
+            <th scope="col">Avance por misión</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpo-ranking"></tbody>
+      </table>
+    </div>
+
+    <p id="estado-ranking">Cargando el ranking…</p>
+
+    <p class="nota-nivel">
+      El nivel describe la calidad del expediente y no sustituye la evaluación del docente.
+    </p>
+  </main>
+
+  <script src="js/sesion.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/pantallas-logica.js" defer></script>
+  <script src="js/ranking.js" defer></script>
+</body>
+</html>

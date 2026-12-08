@@ -1,0 +1,218 @@
+/* Estilos de ranking y pantalla final. */
+
+.insignia--solido {
+  background-color: var(--oro);
+  color: var(--carbon);
+  font-weight: 800;
+}
+
+.insignia--consolidacion {
+  border-color: var(--marron);
+  background-color: var(--pergamino);
+  color: var(--carbon);
+}
+
+.insignia--reforzar {
+  background-color: var(--marron);
+  color: var(--pergamino);
+}
+
+.insignia--sinnivel {
+  border-color: var(--pergamino);
+  background-color: transparent;
+  color: var(--pergamino);
+}
+
+/* Ranking */
+
+.tabla-contenedor {
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+
+.tabla-ranking {
+  width: 100%;
+  border: 2px solid var(--marron);
+  border-collapse: collapse;
+  background-color: var(--pergamino);
+  color: var(--carbon);
+}
+
+.tabla-ranking th {
+  background-color: var(--marron);
+  color: var(--pergamino);
+  text-align: left;
+}
+
+.tabla-ranking th,
+.tabla-ranking td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--marron);
+  vertical-align: top;
+}
+
+.tabla-ranking tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fila-propia {
+  background-color: #D9C89E;
+}
+
+.fila-propia td:first-child {
+  border-left: 4px solid var(--oro);
+}
+
+.chip-avance {
+  display: inline-block;
+  margin: 0.15rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--marron);
+  border-radius: 4px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.chip-avance--sello {
+  background-color: var(--oro);
+  color: var(--carbon);
+  font-weight: 700;
+}
+
+.aviso-final {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.nota-nivel {
+  font-size: 0.9rem;
+}
+
+/* Pantalla final */
+
+#contenido-final:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 4px;
+}
+
+.final-heroe {
+  margin: 1rem 0 1.5rem;
+  text-align: center;
+}
+
+.final-heroe img {
+  display: block;
+  height: auto;
+  margin: 0 auto 0.75rem;
+}
+
+.final-heroe .sombra--presente,
+.final-heroe .sombra--debil {
+  width: auto;
+  max-width: 160px;
+}
+
+.final-heroe h1 {
+  color: var(--pergamino);
+}
+
+.final-puntaje-etiqueta {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+}
+
+.final-puntaje {
+  margin: 0;
+  color: var(--oro);
+  font-family: var(--fuente-titulos);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sombra--presente {
+  opacity: 1;
+}
+
+.sombra--debil {
+  opacity: 0.55;
+}
+
+.sombra--ausente {
+  display: none;
+}
+
+.sello-restaurado {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  margin: 0 auto 0.75rem;
+}
+
+.sello-mision--vacio {
+  display: inline-block;
+  margin: 0.5rem 0;
+  padding: 0.3rem 0.75rem;
+  border: 2px dashed var(--pergamino);
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--pergamino);
+  font-weight: 700;
+}
+
+.documento .sello-mision--vacio {
+  border-color: var(--marron);
+  color: var(--marron);
+}
+
+.final-misiones {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.final-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+.final-cierre {
+  margin-bottom: 0.35rem;
+}
+
+.final-nota {
+  margin-bottom: 0;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 720px) {
+  .final-misiones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .final-acciones {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .final-heroe {
+    animation: aparecer-final 0.4s ease-out 1;
+  }
+
+  @keyframes aparecer-final {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}

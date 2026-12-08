@@ -31,6 +31,8 @@ PAGINAS = [
     ("index.html", "/"),
     ("misiones.html", "/misiones.html"),
     ("mision.html", "/mision.html"),
+    ("ranking.html", "/ranking.html"),
+    ("final.html", "/final.html"),
 ]
 
 JS_ETAPA = [
@@ -40,6 +42,9 @@ JS_ETAPA = [
     "js/misiones.js",
     "js/mision-logica.js",
     "js/mision.js",
+    "js/pantallas-logica.js",
+    "js/ranking.js",
+    "js/final.js",
 ]
 
 CSS_ETAPA = ["css/base.css", "css/archivo.css"]
@@ -48,27 +53,31 @@ ARCHIVOS_ETAPA = [
     "static/css/base.css",
     "static/css/archivo.css",
     "static/css/mision.css",
+    "static/css/pantallas.css",
     "static/img/sombra.svg",
     "static/img/sello-404.svg",
+    "static/img/sello-restaurado.svg",
     "static/js/api.js",
     "static/js/sesion.js",
     "static/js/ingreso.js",
     "static/js/misiones.js",
     "static/js/mision-logica.js",
     "static/js/mision.js",
+    "static/js/pantallas-logica.js",
+    "static/js/ranking.js",
+    "static/js/final.js",
     "static/index.html",
     "static/misiones.html",
     "static/mision.html",
+    "static/ranking.html",
+    "static/final.html",
     "scripts/probar_frontend.py",
     "scripts/probar_logica_mision.js",
+    "scripts/probar_logica_pantallas.js",
     "AGENTS.md",
 ]
 
 ARCHIVOS_VACIOS = [
-    "static/ranking.html",
-    "static/final.html",
-    "static/js/ranking.js",
-    "static/js/final.js",
     "static/js/docente.js",
 ]
 
@@ -293,9 +302,12 @@ def comprobar_contenido() -> None:
         "index.html",
         "misiones.html",
         "mision.html",
+        "ranking.html",
+        "final.html",
         "css/base.css",
         "css/archivo.css",
         "css/mision.css",
+        "css/pantallas.css",
     ]:
         texto = (STATIC / rel).read_text(encoding="utf-8")
         if "perdiste" in texto.lower():
@@ -357,9 +369,16 @@ def comprobar_svg() -> None:
     """Comprueba que los SVG sean seguros y tengan el contenido pedido."""
     sombra = analizar_svg(STATIC / "img/sombra.svg")
     sello = analizar_svg(STATIC / "img/sello-404.svg")
+    restaurado = analizar_svg(
+        STATIC / "img" / "sello-restaurado.svg"
+    )
 
     problemas = []
-    for nombre, datos in (("sombra.svg", sombra), ("sello-404.svg", sello)):
+    for nombre, datos in (
+        ("sombra.svg", sombra),
+        ("sello-404.svg", sello),
+        ("sello-restaurado.svg", restaurado),
+    ):
         if datos["script"]:
             problemas.append(f"{nombre}: contiene script")
         if datos["imagen"]:
@@ -373,16 +392,36 @@ def comprobar_svg() -> None:
         problemas.append(
             f"sombra.svg: contiene texto {sombra['textos']}"
         )
+
     texto_sello = " ".join(sello["textos"])
     if "ERROR 404" not in texto_sello:
         problemas.append(
             f"sello-404.svg: no contiene ERROR 404 ({texto_sello!r})"
         )
 
+    texto_restaurado = " ".join(restaurado["textos"])
+    if (
+        "ARCHIVO" not in texto_restaurado
+        or "RESTAURADO" not in texto_restaurado
+    ):
+        problemas.append(
+            "sello-restaurado.svg: falta ARCHIVO o RESTAURADO"
+            f" ({texto_restaurado!r})"
+        )
+
+    crudo_restaurado = (
+        STATIC / "img" / "sello-restaurado.svg"
+    ).read_text(encoding="utf-8")
+    if "#B99A56" not in crudo_restaurado.upper():
+        problemas.append(
+            "sello-restaurado.svg: no contiene el color #B99A56"
+        )
+
     informar(
         "e",
         not problemas,
-        f"problemas={problemas}, texto_sello={texto_sello!r}",
+        f"problemas={problemas}, texto_sello={texto_sello!r},"
+        f" texto_restaurado={texto_restaurado!r}",
     )
 
 
@@ -585,6 +624,189 @@ def comprobar_borradores() -> None:
     )
 
 
+def comprobar_carga_pantallas(cliente) -> None:
+    """Comprueba CSS, scripts y tabla de ranking y final."""
+
+    def analizar(url: str):
+        respuesta = cliente.get(url)
+        analizador = AnalizadorHtml()
+        analizador.feed(respuesta.text)
+        analizador.close()
+        return respuesta, analizador
+
+    ranking_respuesta, ranking_html = analizar("/ranking.html")
+    final_respuesta, final_html = analizar("/final.html")
+
+    hojas_esperadas = [
+        "css/base.css",
+        "css/archivo.css",
+        "css/pantallas.css",
+    ]
+    scripts_ranking_esperados = [
+        "js/sesion.js",
+        "js/api.js",
+        "js/pantallas-logica.js",
+        "js/ranking.js",
+    ]
+    scripts_final_esperados = [
+        "js/sesion.js",
+        "js/api.js",
+        "js/pantallas-logica.js",
+        "js/final.js",
+    ]
+
+    hojas_ranking = [
+        hoja.strip() for hoja in ranking_html.hojas
+    ]
+    hojas_final = [hoja.strip() for hoja in final_html.hojas]
+    scripts_ranking = [
+        script["src"].strip() for script in ranking_html.scripts
+    ]
+    scripts_final = [
+        script["src"].strip() for script in final_html.scripts
+    ]
+    defer_ranking = all(
+        script["defer"] for script in ranking_html.scripts
+    )
+    defer_final = all(
+        script["defer"] for script in final_html.scripts
+    )
+
+    contenido_ranking = ranking_respuesta.text
+    tabla_ok = (
+        re.search(
+            r"<table\b", contenido_ranking, re.IGNORECASE
+        )
+        is not None
+        and re.search(
+            r"<caption\b", contenido_ranking, re.IGNORECASE
+        )
+        is not None
+        and re.search(
+            r'<th\b[^>]*scope="col"',
+            contenido_ranking,
+            re.IGNORECASE,
+        )
+        is not None
+        and re.search(
+            r'<tbody\b[^>]*id="cuerpo-ranking"',
+            contenido_ranking,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+    css = cliente.get("/css/pantallas.css")
+
+    correcto = (
+        ranking_respuesta.status_code == 200
+        and final_respuesta.status_code == 200
+        and hojas_ranking == hojas_esperadas
+        and hojas_final == hojas_esperadas
+        and scripts_ranking == scripts_ranking_esperados
+        and scripts_final == scripts_final_esperados
+        and bool(ranking_html.scripts)
+        and bool(final_html.scripts)
+        and defer_ranking
+        and defer_final
+        and css.status_code == 200
+        and tabla_ok
+    )
+    informar(
+        "m",
+        correcto,
+        f"hojas_ranking={hojas_ranking},"
+        f" scripts_ranking={scripts_ranking},"
+        f" hojas_final={hojas_final},"
+        f" scripts_final={scripts_final},"
+        f" defer=({defer_ranking},{defer_final}),"
+        f" tabla={tabla_ok}, GET /css/pantallas.css ->"
+        f" {css.status_code}",
+    )
+
+
+def comprobar_node_pantallas() -> None:
+    """Ejecuta la prueba de logica de pantallas con node."""
+    node = shutil.which("node")
+    if not node:
+        informar("n", True, "OMITIDO: node no está instalado")
+        return
+
+    proceso = subprocess.run(
+        [
+            node,
+            str(
+                RAIZ_PROYECTO
+                / "scripts"
+                / "probar_logica_pantallas.js"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(RAIZ_PROYECTO),
+    )
+    salida = (proceso.stdout or "").strip()
+    errores = (proceso.stderr or "").strip()
+    if salida:
+        print(salida)
+    if errores:
+        print(errores)
+    informar(
+        "n",
+        proceso.returncode == 0,
+        "node scripts/probar_logica_pantallas.js -> código "
+        f"{proceso.returncode}",
+    )
+
+
+def comprobar_rutas_pantallas() -> None:
+    """Comprueba rutas y datos privados en ranking.js y final.js."""
+    ranking = (STATIC / "js" / "ranking.js").read_text(
+        encoding="utf-8"
+    )
+    final = (STATIC / "js" / "final.js").read_text(
+        encoding="utf-8"
+    )
+    problemas = []
+
+    for token in ("/api/ranking", "conCodigo", "iniciarSondeo"):
+        if token not in ranking:
+            problemas.append(f"ranking.js: falta {token}")
+    for token in ("brigada_id", "codigo_brigada"):
+        if token in ranking:
+            problemas.append(f"ranking.js: contiene {token}")
+    if re.search(
+        r"location(?:\.href)?\s*=\s*[^;]*final\.html",
+        ranking,
+    ):
+        problemas.append(
+            "ranking.js: redirige a final.html con location"
+        )
+
+    for token in (
+        "/api/final",
+        "iniciarSondeo",
+        "misiones.html",
+        "El juego aún no ha terminado",
+    ):
+        if token not in final:
+            problemas.append(f"final.js: falta {token}")
+
+    informar("o", not problemas, f"problemas={problemas}")
+
+
+def comprobar_sin_almacenamiento() -> None:
+    """Comprueba que ranking.js y final.js no escriban en storage."""
+    problemas = []
+    for rel in ("js/ranking.js", "js/final.js"):
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        for token in ("setItem", "removeItem"):
+            if token in texto:
+                problemas.append(f"{rel}: contiene {token}")
+    informar("p", not problemas, f"problemas={problemas}")
+
+
 def probar_paginas(cliente) -> None:
     """Ejecuta las comprobaciones propias de cada pagina."""
     for nombre, url in PAGINAS:
@@ -594,7 +816,8 @@ def probar_paginas(cliente) -> None:
 
 def main() -> int:
     print(
-        "Pruebas del frontend de brigada: ingreso, misiones y misión"
+        "Pruebas del frontend de brigada: ingreso, misiones,"
+        " misión, ranking y final"
     )
     print("-" * 60)
 
@@ -611,6 +834,10 @@ def main() -> int:
     ejecutar_seguro("j", comprobar_carga_mision, cliente)
     ejecutar_seguro("k", comprobar_node_logica)
     ejecutar_seguro("l", comprobar_borradores)
+    ejecutar_seguro("m", comprobar_carga_pantallas, cliente)
+    ejecutar_seguro("n", comprobar_node_pantallas)
+    ejecutar_seguro("o", comprobar_rutas_pantallas)
+    ejecutar_seguro("p", comprobar_sin_almacenamiento)
 
     correctas = sum(1 for resultado in resultados if resultado)
     total = len(resultados)
