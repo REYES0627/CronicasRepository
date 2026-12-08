@@ -408,3 +408,104 @@ class CierreSalida(BaseModel):
 
     estado: Literal["en_curso", "cerrado"]
     cerrado_en: datetime | None = None
+
+
+class AvanceMision(BaseModel):
+    """Avance de una brigada en una mision dentro del ranking."""
+
+    numero: int
+    porcentaje: int
+    sello: bool
+
+
+class RankingFila(BaseModel):
+    """Fila publica del ranking de una brigada."""
+
+    posicion: int
+    nombre: str
+    total: int
+    nivel: Literal["solido", "consolidacion", "por_reforzar"]
+    es_mia: bool
+    avance: list[AvanceMision] = Field(default_factory=list)
+
+
+class RankingSalida(BaseModel):
+    """Ranking publico con el estado del juego."""
+
+    juego_cerrado: bool
+    brigadas: list[RankingFila] = Field(default_factory=list)
+
+
+class MisionFinal(BaseModel):
+    """Resultado de una mision en la pantalla final."""
+
+    numero: int
+    titulo: str
+    puntos: int
+    puntaje_max: int
+    porcentaje: int
+    sello: bool
+
+
+class MisionReforzar(BaseModel):
+    """Mision que la brigada puede reforzar."""
+
+    numero: int
+    titulo: str
+
+
+class FinalSalida(BaseModel):
+    """Pantalla final de una brigada."""
+
+    nombre: str
+    total: int
+    nivel: Literal["solido", "consolidacion", "por_reforzar"]
+    titulo: str
+    mensaje: str
+    sombra_estado: Literal["desaparece", "se_debilita", "sigue"]
+    sombra_texto: str
+    misiones: list[MisionFinal] = Field(default_factory=list)
+    mision_a_reforzar: MisionReforzar | None = None
+    mensaje_cierre: str
+    nota_nivel: str
+
+
+class MisionResultado(BaseModel):
+    """Resultado de una mision en los resultados del docente."""
+
+    numero: int
+    puntos: int
+    puntaje_max: int
+    porcentaje: int
+    sello: bool
+
+
+class ResultadoBrigada(BaseModel):
+    """Ranking completo de una brigada para el docente."""
+
+    posicion: int
+    brigada_id: UUID
+    nombre: str
+    codigo: str
+    puntos_base: int
+    puntos_ajustes: int
+    puntos_mision4: int
+    total: int
+    nivel: Literal["solido", "consolidacion", "por_reforzar"]
+    misiones: list[MisionResultado] = Field(default_factory=list)
+
+
+class ConteoNiveles(BaseModel):
+    """Cantidad de brigadas en cada nivel."""
+
+    solido: int
+    consolidacion: int
+    por_reforzar: int
+
+
+class ResultadosSalida(BaseModel):
+    """Resultados completos que consulta el docente."""
+
+    juego_cerrado: bool
+    conteo_niveles: ConteoNiveles
+    brigadas: list[ResultadoBrigada] = Field(default_factory=list)

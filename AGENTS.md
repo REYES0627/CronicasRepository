@@ -25,7 +25,7 @@ Aplicación web para aulas: brigadas de estudiantes resuelven 4 misiones sobre l
 
 - Un solo proyecto: FastAPI sirve la API (/api/...) y las páginas de static/. Es el ÚNICO que habla con Supabase, con la clave de servicio. El navegador nunca recibe esa clave.
 - app/main.py: crea la app, incluye los 5 routers y monta StaticFiles en "/" AL FINAL (si no, tapa las rutas /api).
-- app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), app/services/calificacion.py (validar_calificacion, función pura), scripts/ (verificaciones), static/ (páginas, css, js, img).
+- app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint; ranking.py atiende también GET /api/final), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), app/services/calificacion.py (validar_calificacion, función pura), app/services/final.py (textos_nivel, mision_a_reforzar, MENSAJE_CIERRE y NOTA_NIVEL; funciones puras), scripts/ (verificaciones), static/ (páginas, css, js, img).
 - Autenticación sin cuentas: la brigada envía su código en la cabecera X-Codigo-Brigada (se normaliza strip().upper()); el docente envía su clave en X-Clave-Docente (comparar con secrets.compare_digest). Dependencias: obtener_brigada y requerir_docente.
 - Errores: HTTPException con mensajes en español, sin exponer valores de claves.
 
@@ -72,17 +72,19 @@ Lo que la base ya garantiza (NO reimplementar en Python):
 - Claves de criterios auto: orden -> {"fuente": "T-01", "posicion": 1}; lugar -> {"fuente": "T-01", "lugar": "sierra_central"}.
 - Misión 4: evidencias de 2 a 4 códigos distintos, todos existentes en fuentes.
 
-## 7. API (19 operaciones)
+## 7. API (20 operaciones)
 
-Brigada (cabecera X-Codigo-Brigada): POST /api/ingreso; GET /api/misiones (devuelve {"juego_cerrado": bool, "misiones": [...]} con las 4 misiones y su estado: cerrada|abierta|enviada|calificada); GET /api/misiones/{id} (fuentes y retos con criterios SIN clave; responde 403 si la misión está inactiva; las opciones de los retos orden y lugar salen MEZCLADAS de forma estable por brigada y el orden correcto nunca sale del servidor; en la Misión 4 incluye evidencias_disponibles con fuentes de misiones activas distintas de la 4); POST /api/respuestas (cuerpo {reto_id, contenido}; 201; 403 si el juego está cerrado o la misión está inactiva; 404 si el reto no existe; 409 si el reenvío no está permitido; 422 si el contenido es inválido); GET /api/respuestas?mision={id} (todas las versiones de la brigada con es_vigente, puntos, puntos_max y calificaciones); GET /api/final (solo con el juego cerrado).
+Brigada (cabecera X-Codigo-Brigada): POST /api/ingreso; GET /api/misiones (devuelve {"juego_cerrado": bool, "misiones": [...]} con las 4 misiones y su estado: cerrada|abierta|enviada|calificada); GET /api/misiones/{id} (fuentes y retos con criterios SIN clave; responde 403 si la misión está inactiva; las opciones de los retos orden y lugar salen MEZCLADAS de forma estable por brigada y el orden correcto nunca sale del servidor; en la Misión 4 incluye evidencias_disponibles con fuentes de misiones activas distintas de la 4); POST /api/respuestas (cuerpo {reto_id, contenido}; 201; 403 si el juego está cerrado o la misión está inactiva; 404 si el reto no existe; 409 si el reenvío no está permitido; 422 si el contenido es inválido); GET /api/respuestas?mision={id} (todas las versiones de la brigada con es_vigente, puntos, puntos_max y calificaciones); GET /api/final (brigada; 403 mientras el juego esté en curso; devuelve nombre, total, nivel, titulo, mensaje, sombra_estado, sombra_texto, misiones con puntos y sello, mision_a_reforzar, mensaje_cierre y nota_nivel).
 
-Pública: GET /api/ranking (incluye si el juego está cerrado).
+Pública: GET /api/ranking (público, cabecera X-Codigo-Brigada opcional para marcar es_mia; devuelve {juego_cerrado, brigadas:[{posicion, nombre, total, nivel, es_mia, avance:[{numero, porcentaje, sello}]}]} sin ids ni códigos).
 
 Docente (cabecera X-Clave-Docente): GET /api/docente/misiones; GET y POST /api/docente/brigadas; PATCH /api/docente/misiones/{id}; GET /api/docente/pendientes; GET /api/docente/respuestas/{id}; PUT /api/docente/respuestas/{id}/calificacion; GET y POST /api/docente/ajustes; DELETE /api/docente/ajustes/{id}; POST /api/docente/cierre.
 
 Docente (detalle): GET /api/docente/pendientes (filtros mision y brigada_id); GET /api/docente/respuestas/{id} (detalle con criterios sin clave, fuente, evidencias_detalle e historial de versiones); PUT /api/docente/respuestas/{id}/calificacion (cuerpo {estado, items:[{criterio_id, puntos, retroalimentacion}]}; 404, 409, 422); POST /api/docente/ajustes (cuerpo {brigada_id, tipo, puntos, motivo}; 201; 404 brigada; 409 por topes); GET /api/docente/ajustes (filtro brigada_id); DELETE /api/docente/ajustes/{id} (204; 404); POST /api/docente/cierre (cuerpo {cerrado: bool}; devuelve {estado, cerrado_en}).
 
-Docente: POST /api/docente/brigadas/{id}/integrantes (agrega un integrante; máximo 10 por brigada). La API tiene 19 operaciones.
+Docente: POST /api/docente/brigadas/{id}/integrantes (agrega un integrante; máximo 10 por brigada). La API tiene 20 operaciones.
+
+Docente (resultados): GET /api/docente/resultados (ranking completo con códigos, desglose de puntos, avance por misión y conteo por nivel). sombra_estado vale desaparece, se_debilita o sigue.
 
 ## 8. Frontend (resumen)
 
@@ -103,4 +105,4 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 - Prompt 3 (misiones): hecho.
 - Prompt 4 (respuestas y autocorrección): hecho.
 - Prompt 5 (docente): hecho.
-- Siguiente: ranking y pantalla final (GET /api/ranking y GET /api/final).
+- Prompt 6 (ranking, final y resultados) hecho: backend completo con 20 operaciones; siguiente: frontend de brigada (ingreso, misiones y misión).

@@ -19,6 +19,7 @@ from app.schemas import (
     CalificacionEntrada,
     CierreEntrada,
     CierreSalida,
+    ConteoNiveles,
     CriterioDocente,
     EvidenciaDetalle,
     FuenteDetalleDocente,
@@ -27,9 +28,12 @@ from app.schemas import (
     MisionActivaEntrada,
     MisionDetalleDocente,
     MisionDocente,
+    MisionResultado,
     PendienteSalida,
     PendientesSalida,
     RespuestaDocenteDetalle,
+    ResultadoBrigada,
+    ResultadosSalida,
     RetoDetalleDocente,
     VersionResumen,
 )
@@ -947,4 +951,115 @@ def cerrar_juego(
     return CierreSalida(
         estado=fila["estado"],
         cerrado_en=fila.get("cerrado_en"),
+    )
+
+
+@router.get(
+    "/api/docente/resultados", response_model=ResultadosSalida
+)
+def resultados_docente(_: None = Depends(requerir_docente)):
+    """Devuelve el ranking completo con desglose y conteo por nivel."""
+    try:
+        cliente = get_db()
+        juego = (
+            cliente.table("juego")
+            .select("estado")
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        ranking = (
+            cliente.table("v_ranking")
+            .select(
+                "brigada_id, nombre, puntos_base, puntos_ajustes, "
+                "puntos_mision4, total, nivel, posicion"
+            )
+            .order("posicion")
+            .order("nombre")
+            .execute()
+            .data
+            or []
+        )
+
+        ids = [fila["brigada_id"] for fila in ranking]
+        puntajes = []
+        brigadas = []
+        if ids:
+            puntajes = (
+                cliente.table("v_puntaje_mision")
+                .select(
+                    "brigada_id, numero, puntos, puntaje_max, "
+                    "porcentaje, sello"
+                )
+                .in_("brigada_id", ids)
+                .order("numero")
+                .execute()
+                .data
+                or []
+            )
+            brigadas = (
+                cliente.table("brigadas")
+                .select("id, codigo")
+                .in_("id", ids)
+                .execute()
+                .data
+                or []
+            )
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    codigos = {fila["id"]: fila["codigo"] for fila in brigadas}
+    puntajes_por_brigada: dict[str, list[dict]] = {}
+    for puntaje in puntajes:
+        puntajes_por_brigada.setdefault(
+            puntaje["brigada_id"], []
+        ).append(puntaje)
+
+    conteo = {"solido": 0, "consolidacion": 0, "por_reforzar": 0}
+    resultados = []
+    for fila in ranking:
+        nivel = fila["nivel"]
+        if nivel in conteo:
+            conteo[nivel] += 1
+
+        misiones = [
+            MisionResultado(
+                numero=int(puntaje["numero"]),
+                puntos=int(puntaje.get("puntos") or 0),
+                puntaje_max=int(puntaje["puntaje_max"]),
+                porcentaje=int(puntaje.get("porcentaje") or 0),
+                sello=bool(puntaje.get("sello")),
+            )
+            for puntaje in sorted(
+                puntajes_por_brigada.get(fila["brigada_id"], []),
+                key=lambda item: item["numero"],
+            )
+        ]
+
+        resultados.append(
+            ResultadoBrigada(
+                posicion=int(fila["posicion"]),
+                brigada_id=fila["brigada_id"],
+                nombre=fila["nombre"],
+                codigo=codigos.get(fila["brigada_id"], ""),
+                puntos_base=int(fila.get("puntos_base") or 0),
+                puntos_ajustes=int(
+                    fila.get("puntos_ajustes") or 0
+                ),
+                puntos_mision4=int(
+                    fila.get("puntos_mision4") or 0
+                ),
+                total=int(fila.get("total") or 0),
+                nivel=nivel,
+                misiones=misiones,
+            )
+        )
+
+    return ResultadosSalida(
+        juego_cerrado=bool(
+            juego and juego[0].get("estado") == "cerrado"
+        ),
+        conteo_niveles=ConteoNiveles(**conteo),
+        brigadas=resultados,
     )
