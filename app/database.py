@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import httpx
 from fastapi import HTTPException
+from postgrest.exceptions import APIError
 from supabase import Client, create_client
 
 from app.config import get_settings
@@ -42,3 +43,10 @@ def traducir_error_base(
         status_code=500,
         detail="Error interno al acceder a la base de datos",
     )
+
+
+def mensaje_regla_base(error: Exception) -> str | None:
+    """Devuelve el mensaje de una regla de la base lanzada con P0001."""
+    if isinstance(error, APIError) and getattr(error, "code", None) == "P0001":
+        return getattr(error, "message", None)
+    return None

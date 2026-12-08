@@ -225,3 +225,186 @@ class RespuestasMisionSalida(BaseModel):
 
     mision_id: int
     respuestas: list[RespuestaSalida] = Field(default_factory=list)
+
+
+class PendienteSalida(BaseModel):
+    """Fila de la bandeja de pendientes del docente."""
+
+    respuesta_id: UUID
+    brigada_id: UUID
+    brigada: str
+    mision: int
+    reto_id: UUID
+    reto_orden: int
+    enunciado: str
+    version: int
+    creada_en: datetime
+
+
+class PendientesSalida(BaseModel):
+    """Bandeja completa de pendientes."""
+
+    total: int
+    pendientes: list[PendienteSalida] = Field(default_factory=list)
+
+
+class CriterioDocente(BaseModel):
+    """Criterio visto por el docente, con su calificacion actual."""
+
+    id: UUID
+    orden: int
+    descripcion: str
+    puntos_max: int
+    califica: Literal["docente", "auto"]
+    puntos: int | None = None
+    retroalimentacion: str | None = None
+
+
+class VersionResumen(BaseModel):
+    """Resumen de otra version de la misma respuesta."""
+
+    id: UUID
+    version: int
+    estado: Literal["pendiente", "calificada", "por_corregir"]
+    creada_en: datetime
+    puntos: int
+
+
+class EvidenciaDetalle(BaseModel):
+    """Evidencia citada en una respuesta de la Mision 4."""
+
+    codigo: str
+    titulo: str
+
+
+class BrigadaDetalleDocente(BaseModel):
+    """Datos basicos de la brigada en el detalle del docente."""
+
+    id: UUID
+    nombre: str
+    codigo: str
+
+
+class MisionDetalleDocente(BaseModel):
+    """Datos basicos de la mision en el detalle del docente."""
+
+    numero: int
+    titulo: str
+
+
+class RetoDetalleDocente(BaseModel):
+    """Reto mostrado en el detalle del docente."""
+
+    id: UUID
+    orden: int
+    enunciado: str
+    tipo_respuesta: Literal["texto", "orden", "lugar"]
+    opciones: list | None = None
+
+
+class FuenteDetalleDocente(BaseModel):
+    """Fuente asociada al reto en el detalle del docente."""
+
+    codigo: str
+    tipo: str
+    titulo: str
+    autor: str | None = None
+    fecha: str | None = None
+    lugar: str | None = None
+    contenido: str | None = None
+    referencia: str | None = None
+    licencia: str | None = None
+    es_ficticia: bool
+
+
+class RespuestaDocenteDetalle(BaseModel):
+    """Detalle completo de una respuesta para el docente."""
+
+    id: UUID
+    version: int
+    estado: Literal["pendiente", "calificada", "por_corregir"]
+    creada_en: datetime
+    es_ultima_version: bool
+    contenido: dict
+    brigada: BrigadaDetalleDocente
+    mision: MisionDetalleDocente
+    reto: RetoDetalleDocente
+    fuente: FuenteDetalleDocente | None = None
+    evidencias_detalle: list[EvidenciaDetalle] = Field(
+        default_factory=list
+    )
+    criterios: list[CriterioDocente] = Field(default_factory=list)
+    historial: list[VersionResumen] = Field(default_factory=list)
+
+
+class CalificacionItemEntrada(BaseModel):
+    """Item de calificacion de un criterio."""
+
+    criterio_id: UUID
+    puntos: int = Field(ge=0)
+    retroalimentacion: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("retroalimentacion", mode="before")
+    @classmethod
+    def normalizar_retroalimentacion(cls, valor):
+        if isinstance(valor, str):
+            valor = valor.strip()
+            return valor or None
+        return valor
+
+
+class CalificacionEntrada(BaseModel):
+    """Cuerpo para calificar o reabrir una respuesta."""
+
+    estado: Literal["calificada", "por_corregir"]
+    items: list[CalificacionItemEntrada] = Field(
+        default_factory=list, max_length=20
+    )
+
+
+class AjusteEntrada(BaseModel):
+    """Cuerpo para crear un ajuste manual."""
+
+    brigada_id: UUID
+    tipo: Literal["desafio", "archivo", "otro"]
+    puntos: int = Field(ge=-30, le=30)
+    motivo: str = Field(min_length=1, max_length=300)
+
+    @field_validator("puntos")
+    @classmethod
+    def puntos_distintos_de_cero(cls, valor):
+        if valor == 0:
+            raise ValueError("Los puntos deben ser distintos de 0")
+        return valor
+
+    @field_validator("motivo", mode="before")
+    @classmethod
+    def recortar_motivo(cls, valor):
+        if isinstance(valor, str):
+            return valor.strip()
+        return valor
+
+
+class AjusteSalida(BaseModel):
+    """Ajuste manual devuelto por la API."""
+
+    id: UUID
+    brigada_id: UUID
+    brigada: str
+    tipo: Literal["desafio", "archivo", "otro"]
+    puntos: int
+    motivo: str
+    creado_en: datetime
+
+
+class CierreEntrada(BaseModel):
+    """Cuerpo para cerrar o reabrir el juego."""
+
+    cerrado: bool
+
+
+class CierreSalida(BaseModel):
+    """Estado del juego tras cerrarlo o reabrirlo."""
+
+    estado: Literal["en_curso", "cerrado"]
+    cerrado_en: datetime | None = None

@@ -3,18 +3,38 @@
 import secrets
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from app.database import get_db, traducir_error_base
+from app.database import (
+    get_db,
+    mensaje_regla_base,
+    traducir_error_base,
+)
 from app.schemas import (
+    AjusteEntrada,
+    AjusteSalida,
+    BrigadaDetalleDocente,
     BrigadaEntrada,
     BrigadaSalida,
+    CalificacionEntrada,
+    CierreEntrada,
+    CierreSalida,
+    CriterioDocente,
+    EvidenciaDetalle,
+    FuenteDetalleDocente,
     IntegranteEntrada,
     IntegranteSalida,
     MisionActivaEntrada,
+    MisionDetalleDocente,
     MisionDocente,
+    PendienteSalida,
+    PendientesSalida,
+    RespuestaDocenteDetalle,
+    RetoDetalleDocente,
+    VersionResumen,
 )
 from app.seguridad import requerir_docente
+from app.services.calificacion import validar_calificacion
 
 router = APIRouter(tags=["Docente"])
 
@@ -334,3 +354,597 @@ def actualizar_mision(
         )
 
     return filas[0]
+
+
+def construir_detalle_docente(
+    cliente, respuesta_id: str
+) -> RespuestaDocenteDetalle:
+    """Construye el detalle completo de una respuesta para el docente."""
+    respuestas = (
+        cliente.table("respuestas")
+        .select(
+            "id, brigada_id, reto_id, version, estado, contenido, "
+            "creada_en"
+        )
+        .eq("id", respuesta_id)
+        .limit(1)
+        .execute()
+        .data
+        or []
+    )
+    if not respuestas:
+        raise HTTPException(
+            status_code=404, detail="La respuesta no existe"
+        )
+    respuesta = respuestas[0]
+
+    brigadas = (
+        cliente.table("brigadas")
+        .select("id, nombre, codigo")
+        .eq("id", respuesta["brigada_id"])
+        .limit(1)
+        .execute()
+        .data
+        or []
+    )
+    if not brigadas:
+        raise HTTPException(
+            status_code=404, detail="La respuesta no existe"
+        )
+
+    retos = (
+        cliente.table("retos")
+        .select(
+            "id, mision_id, orden, enunciado, tipo_respuesta, "
+            "opciones, fuente_id"
+        )
+        .eq("id", respuesta["reto_id"])
+        .limit(1)
+        .execute()
+        .data
+        or []
+    )
+    if not retos:
+        raise HTTPException(
+            status_code=404, detail="La respuesta no existe"
+        )
+    reto = retos[0]
+
+    misiones = (
+        cliente.table("misiones")
+        .select("numero, titulo")
+        .eq("id", reto["mision_id"])
+        .limit(1)
+        .execute()
+        .data
+        or []
+    )
+    if not misiones:
+        raise HTTPException(
+            status_code=404, detail="La respuesta no existe"
+        )
+
+    criterios = (
+        cliente.table("criterios")
+        .select("id, orden, descripcion, puntos_max, califica")
+        .eq("reto_id", respuesta["reto_id"])
+        .order("orden")
+        .execute()
+        .data
+        or []
+    )
+
+    versiones = (
+        cliente.table("respuestas")
+        .select("id, version, estado, creada_en")
+        .eq("brigada_id", respuesta["brigada_id"])
+        .eq("reto_id", respuesta["reto_id"])
+        .order("version")
+        .execute()
+        .data
+        or []
+    )
+    ids_versiones = [fila["id"] for fila in versiones]
+
+    calificaciones = []
+    if ids_versiones:
+        calificaciones = (
+            cliente.table("calificaciones")
+            .select(
+                "respuesta_id, criterio_id, puntos, retroalimentacion"
+            )
+            .in_("respuesta_id", ids_versiones)
+            .execute()
+            .data
+            or []
+        )
+
+    fuente = None
+    if reto.get("fuente_id"):
+        fuentes = (
+            cliente.table("fuentes")
+            .select(
+                "codigo, tipo, titulo, autor, fecha, lugar, "
+                "contenido, referencia, licencia, es_ficticia"
+            )
+            .eq("id", reto["fuente_id"])
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if fuentes:
+            fuente = FuenteDetalleDocente(**fuentes[0])
+
+    contenido = respuesta.get("contenido") or {}
+    codigos_evidencias = (
+        contenido.get("evidencias")
+        if isinstance(contenido, dict)
+        else None
+    )
+    evidencias_detalle = []
+    if isinstance(codigos_evidencias, list) and codigos_evidencias:
+        filas_evidencias = (
+            cliente.table("fuentes")
+            .select("codigo, titulo")
+            .in_("codigo", codigos_evidencias)
+            .execute()
+            .data
+            or []
+        )
+        por_codigo = {
+            fila["codigo"]: fila for fila in filas_evidencias
+        }
+        evidencias_detalle = [
+            EvidenciaDetalle(
+                codigo=codigo,
+                titulo=por_codigo[codigo]["titulo"],
+            )
+            for codigo in codigos_evidencias
+            if codigo in por_codigo
+        ]
+
+    calificaciones_por_respuesta: dict[str, list[dict]] = {}
+    for calificacion in calificaciones:
+        calificaciones_por_respuesta.setdefault(
+            str(calificacion["respuesta_id"]), []
+        ).append(calificacion)
+
+    calificaciones_actuales = {
+        str(calificacion["criterio_id"]): calificacion
+        for calificacion in calificaciones_por_respuesta.get(
+            str(respuesta["id"]), []
+        )
+    }
+
+    criterios_salida = []
+    for criterio in criterios:
+        calificacion = calificaciones_actuales.get(
+            str(criterio["id"])
+        )
+        criterios_salida.append(
+            CriterioDocente(
+                id=criterio["id"],
+                orden=criterio["orden"],
+                descripcion=criterio["descripcion"],
+                puntos_max=criterio["puntos_max"],
+                califica=criterio["califica"],
+                puntos=(
+                    calificacion.get("puntos")
+                    if calificacion
+                    else None
+                ),
+                retroalimentacion=(
+                    calificacion.get("retroalimentacion")
+                    if calificacion
+                    else None
+                ),
+            )
+        )
+
+    version_maxima = max(
+        (fila["version"] for fila in versiones),
+        default=respuesta["version"],
+    )
+    historial = []
+    for version in versiones:
+        if str(version["id"]) == str(respuesta["id"]):
+            continue
+        puntos = sum(
+            int(calificacion.get("puntos") or 0)
+            for calificacion in calificaciones_por_respuesta.get(
+                str(version["id"]), []
+            )
+        )
+        historial.append(
+            VersionResumen(
+                id=version["id"],
+                version=version["version"],
+                estado=version["estado"],
+                creada_en=version["creada_en"],
+                puntos=puntos,
+            )
+        )
+
+    return RespuestaDocenteDetalle(
+        id=respuesta["id"],
+        version=respuesta["version"],
+        estado=respuesta["estado"],
+        creada_en=respuesta["creada_en"],
+        es_ultima_version=respuesta["version"] == version_maxima,
+        contenido=contenido,
+        brigada=BrigadaDetalleDocente(**brigadas[0]),
+        mision=MisionDetalleDocente(**misiones[0]),
+        reto=RetoDetalleDocente(
+            id=reto["id"],
+            orden=reto["orden"],
+            enunciado=reto["enunciado"],
+            tipo_respuesta=reto["tipo_respuesta"],
+            opciones=reto.get("opciones"),
+        ),
+        fuente=fuente,
+        evidencias_detalle=evidencias_detalle,
+        criterios=criterios_salida,
+        historial=historial,
+    )
+
+
+@router.get(
+    "/api/docente/pendientes", response_model=PendientesSalida
+)
+def listar_pendientes(
+    mision: int | None = Query(default=None),
+    brigada_id: UUID | None = Query(default=None),
+    _: None = Depends(requerir_docente),
+):
+    """Lista la bandeja de respuestas pendientes del docente."""
+    try:
+        consulta = get_db().table("v_pendientes").select(
+            "respuesta_id, brigada_id, brigada, mision, reto_id, "
+            "reto_orden, enunciado, version, creada_en"
+        )
+        if mision is not None:
+            consulta = consulta.eq("mision", mision)
+        if brigada_id is not None:
+            consulta = consulta.eq("brigada_id", str(brigada_id))
+        filas = consulta.order("creada_en").execute().data or []
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    pendientes = [
+        PendienteSalida(
+            respuesta_id=fila["respuesta_id"],
+            brigada_id=fila["brigada_id"],
+            brigada=fila["brigada"],
+            mision=fila["mision"],
+            reto_id=fila["reto_id"],
+            reto_orden=fila["reto_orden"],
+            enunciado=fila["enunciado"],
+            version=fila["version"],
+            creada_en=fila["creada_en"],
+        )
+        for fila in filas
+    ]
+    return PendientesSalida(
+        total=len(pendientes), pendientes=pendientes
+    )
+
+
+@router.get(
+    "/api/docente/respuestas/{respuesta_id}",
+    response_model=RespuestaDocenteDetalle,
+)
+def detalle_respuesta_docente(
+    respuesta_id: UUID,
+    _: None = Depends(requerir_docente),
+):
+    """Devuelve el detalle completo de una respuesta."""
+    try:
+        return construir_detalle_docente(
+            get_db(), str(respuesta_id)
+        )
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+
+@router.put(
+    "/api/docente/respuestas/{respuesta_id}/calificacion",
+    response_model=RespuestaDocenteDetalle,
+)
+def calificar_respuesta_docente(
+    respuesta_id: UUID,
+    datos: CalificacionEntrada,
+    _: None = Depends(requerir_docente),
+):
+    """Califica o reabre la ultima version de una respuesta."""
+    try:
+        cliente = get_db()
+        respuestas = (
+            cliente.table("respuestas")
+            .select(
+                "id, brigada_id, reto_id, version, estado"
+            )
+            .eq("id", str(respuesta_id))
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if not respuestas:
+            raise HTTPException(
+                status_code=404, detail="La respuesta no existe"
+            )
+        respuesta = respuestas[0]
+
+        ultimas = (
+            cliente.table("respuestas")
+            .select("version")
+            .eq("brigada_id", respuesta["brigada_id"])
+            .eq("reto_id", respuesta["reto_id"])
+            .order("version", desc=True)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if (
+            not ultimas
+            or ultimas[0].get("version") != respuesta["version"]
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Esta versión ya fue reemplazada por una más "
+                    "reciente"
+                ),
+            )
+
+        criterios = (
+            cliente.table("criterios")
+            .select("id, orden, descripcion, puntos_max, califica")
+            .eq("reto_id", respuesta["reto_id"])
+            .order("orden")
+            .execute()
+            .data
+            or []
+        )
+
+        try:
+            items = validar_calificacion(
+                criterios,
+                [item.model_dump() for item in datos.items],
+                datos.estado,
+            )
+        except ValueError as error:
+            raise HTTPException(
+                status_code=422, detail=str(error)
+            ) from error
+
+        try:
+            cliente.rpc(
+                "calificar_respuesta",
+                {
+                    "p_respuesta": str(respuesta_id),
+                    "p_items": items,
+                    "p_estado": datos.estado,
+                },
+            ).execute()
+        except Exception as error:
+            mensaje = mensaje_regla_base(error)
+            if mensaje:
+                raise HTTPException(
+                    status_code=409, detail=mensaje
+                ) from error
+            raise traducir_error_base(error) from error
+
+        return construir_detalle_docente(
+            cliente, str(respuesta_id)
+        )
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+
+@router.post(
+    "/api/docente/ajustes",
+    response_model=AjusteSalida,
+    status_code=201,
+)
+def crear_ajuste(
+    datos: AjusteEntrada,
+    _: None = Depends(requerir_docente),
+):
+    """Crea un ajuste manual para una brigada."""
+    try:
+        cliente = get_db()
+        brigadas = (
+            cliente.table("brigadas")
+            .select("id, nombre")
+            .eq("id", str(datos.brigada_id))
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if not brigadas:
+            raise HTTPException(
+                status_code=404, detail="La brigada no existe"
+            )
+        brigada = brigadas[0]
+
+        try:
+            insertadas = (
+                cliente.table("ajustes")
+                .insert(
+                    {
+                        "brigada_id": str(datos.brigada_id),
+                        "tipo": datos.tipo,
+                        "puntos": datos.puntos,
+                        "motivo": datos.motivo,
+                    }
+                )
+                .execute()
+                .data
+                or []
+            )
+        except Exception as error:
+            mensaje = mensaje_regla_base(error)
+            if mensaje:
+                raise HTTPException(
+                    status_code=409, detail=mensaje
+                ) from error
+            raise traducir_error_base(error) from error
+
+        if not insertadas:
+            insertadas = (
+                cliente.table("ajustes")
+                .select(
+                    "id, brigada_id, tipo, puntos, motivo, creado_en"
+                )
+                .eq("brigada_id", str(datos.brigada_id))
+                .order("creado_en", desc=True)
+                .limit(1)
+                .execute()
+                .data
+                or []
+            )
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    if not insertadas:
+        raise HTTPException(
+            status_code=500, detail="No se pudo crear el ajuste"
+        )
+
+    fila = insertadas[0]
+    return AjusteSalida(
+        id=fila["id"],
+        brigada_id=fila["brigada_id"],
+        brigada=brigada["nombre"],
+        tipo=fila["tipo"],
+        puntos=fila["puntos"],
+        motivo=fila["motivo"],
+        creado_en=fila["creado_en"],
+    )
+
+
+@router.get(
+    "/api/docente/ajustes", response_model=list[AjusteSalida]
+)
+def listar_ajustes(
+    brigada_id: UUID | None = Query(default=None),
+    _: None = Depends(requerir_docente),
+):
+    """Lista los ajustes manuales, opcionalmente por brigada."""
+    try:
+        cliente = get_db()
+
+        consulta_brigadas = cliente.table("brigadas").select(
+            "id, nombre"
+        )
+        consulta_ajustes = cliente.table("ajustes").select(
+            "id, brigada_id, tipo, puntos, motivo, creado_en"
+        )
+        if brigada_id is not None:
+            consulta_brigadas = consulta_brigadas.eq(
+                "id", str(brigada_id)
+            )
+            consulta_ajustes = consulta_ajustes.eq(
+                "brigada_id", str(brigada_id)
+            )
+
+        brigadas = consulta_brigadas.execute().data or []
+        ajustes = (
+            consulta_ajustes.order("creado_en", desc=True)
+            .execute()
+            .data
+            or []
+        )
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    nombres = {
+        fila["id"]: fila["nombre"] for fila in brigadas
+    }
+    return [
+        AjusteSalida(
+            id=fila["id"],
+            brigada_id=fila["brigada_id"],
+            brigada=nombres.get(fila["brigada_id"], ""),
+            tipo=fila["tipo"],
+            puntos=fila["puntos"],
+            motivo=fila["motivo"],
+            creado_en=fila["creado_en"],
+        )
+        for fila in ajustes
+    ]
+
+
+@router.delete(
+    "/api/docente/ajustes/{ajuste_id}", status_code=204
+)
+def eliminar_ajuste(
+    ajuste_id: UUID,
+    _: None = Depends(requerir_docente),
+):
+    """Elimina un ajuste manual existente."""
+    try:
+        eliminadas = (
+            get_db()
+            .table("ajustes")
+            .delete()
+            .eq("id", str(ajuste_id))
+            .execute()
+            .data
+            or []
+        )
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    if not eliminadas:
+        raise HTTPException(
+            status_code=404, detail="El ajuste no existe"
+        )
+
+    return Response(status_code=204)
+
+
+@router.post(
+    "/api/docente/cierre", response_model=CierreSalida
+)
+def cerrar_juego(
+    datos: CierreEntrada,
+    _: None = Depends(requerir_docente),
+):
+    """Cierra o reabre el juego de forma idempotente."""
+    try:
+        cliente = get_db()
+        cliente.rpc(
+            "cerrar_juego", {"p_cerrado": datos.cerrado}
+        ).execute()
+        filas = (
+            cliente.table("juego")
+            .select("estado, cerrado_en")
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    if not filas:
+        raise HTTPException(
+            status_code=500, detail="No se pudo leer el estado del juego"
+        )
+
+    fila = filas[0]
+    return CierreSalida(
+        estado=fila["estado"],
+        cerrado_en=fila.get("cerrado_en"),
+    )

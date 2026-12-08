@@ -25,7 +25,7 @@ Aplicación web para aulas: brigadas de estudiantes resuelven 4 misiones sobre l
 
 - Un solo proyecto: FastAPI sirve la API (/api/...) y las páginas de static/. Es el ÚNICO que habla con Supabase, con la clave de servicio. El navegador nunca recibe esa clave.
 - app/main.py: crea la app, incluye los 5 routers y monta StaticFiles en "/" AL FINAL (si no, tapa las rutas /api).
-- app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), scripts/ (verificaciones), static/ (páginas, css, js, img).
+- app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), app/services/calificacion.py (validar_calificacion, función pura), scripts/ (verificaciones), static/ (páginas, css, js, img).
 - Autenticación sin cuentas: la brigada envía su código en la cabecera X-Codigo-Brigada (se normaliza strip().upper()); el docente envía su clave en X-Clave-Docente (comparar con secrets.compare_digest). Dependencias: obtener_brigada y requerir_docente.
 - Errores: HTTPException con mensajes en español, sin exponer valores de claves.
 
@@ -61,6 +61,7 @@ Lo que la base ya garantiza (NO reimplementar en Python):
 - No aceptar respuestas si la misión está inactiva o si el juego está cerrado.
 - Reenvío: cada envío es una versión nueva; nunca se borran versiones anteriores. Solo se acepta una versión nueva si no hay envío previo o si la última versión está por_corregir; pendiente → 409 "Tu respuesta está en revisión"; calificada → 409 "Esta respuesta ya fue calificada". Las respuestas autocorregidas (orden y lugar de la Misión 2) son de un solo intento salvo que el docente las reabra con por_corregir.
 - La retroalimentación automática solo dice Correcto o Incorrecto y nunca revela la clave.
+- El docente solo puede calificar la última versión de un reto (409 si es una anterior). Calificar exige un item por cada criterio de docente; por_corregir exige al menos una retroalimentación. El docente puede reabrir una respuesta autocorregida con por_corregir e items vacío. Cerrar el juego no impide calificar.
 - Los mensajes y pantallas nunca dicen "perdiste" (tono de ánimo).
 
 ## 6. Formatos del campo respuestas.contenido (fijos)
@@ -71,15 +72,17 @@ Lo que la base ya garantiza (NO reimplementar en Python):
 - Claves de criterios auto: orden -> {"fuente": "T-01", "posicion": 1}; lugar -> {"fuente": "T-01", "lugar": "sierra_central"}.
 - Misión 4: evidencias de 2 a 4 códigos distintos, todos existentes en fuentes.
 
-## 7. API (17 operaciones)
+## 7. API (19 operaciones)
 
 Brigada (cabecera X-Codigo-Brigada): POST /api/ingreso; GET /api/misiones (devuelve {"juego_cerrado": bool, "misiones": [...]} con las 4 misiones y su estado: cerrada|abierta|enviada|calificada); GET /api/misiones/{id} (fuentes y retos con criterios SIN clave; responde 403 si la misión está inactiva; las opciones de los retos orden y lugar salen MEZCLADAS de forma estable por brigada y el orden correcto nunca sale del servidor; en la Misión 4 incluye evidencias_disponibles con fuentes de misiones activas distintas de la 4); POST /api/respuestas (cuerpo {reto_id, contenido}; 201; 403 si el juego está cerrado o la misión está inactiva; 404 si el reto no existe; 409 si el reenvío no está permitido; 422 si el contenido es inválido); GET /api/respuestas?mision={id} (todas las versiones de la brigada con es_vigente, puntos, puntos_max y calificaciones); GET /api/final (solo con el juego cerrado).
 
 Pública: GET /api/ranking (incluye si el juego está cerrado).
 
-Docente (cabecera X-Clave-Docente): GET /api/docente/misiones; GET y POST /api/docente/brigadas; PATCH /api/docente/misiones/{id}; GET /api/docente/pendientes; GET /api/docente/respuestas/{id}; PUT /api/docente/respuestas/{id}/calificacion; POST /api/docente/ajustes; POST /api/docente/cierre.
+Docente (cabecera X-Clave-Docente): GET /api/docente/misiones; GET y POST /api/docente/brigadas; PATCH /api/docente/misiones/{id}; GET /api/docente/pendientes; GET /api/docente/respuestas/{id}; PUT /api/docente/respuestas/{id}/calificacion; GET y POST /api/docente/ajustes; DELETE /api/docente/ajustes/{id}; POST /api/docente/cierre.
 
-Docente: POST /api/docente/brigadas/{id}/integrantes (agrega un integrante; máximo 10 por brigada). La API tiene 17 operaciones.
+Docente (detalle): GET /api/docente/pendientes (filtros mision y brigada_id); GET /api/docente/respuestas/{id} (detalle con criterios sin clave, fuente, evidencias_detalle e historial de versiones); PUT /api/docente/respuestas/{id}/calificacion (cuerpo {estado, items:[{criterio_id, puntos, retroalimentacion}]}; 404, 409, 422); POST /api/docente/ajustes (cuerpo {brigada_id, tipo, puntos, motivo}; 201; 404 brigada; 409 por topes); GET /api/docente/ajustes (filtro brigada_id); DELETE /api/docente/ajustes/{id} (204; 404); POST /api/docente/cierre (cuerpo {cerrado: bool}; devuelve {estado, cerrado_en}).
+
+Docente: POST /api/docente/brigadas/{id}/integrantes (agrega un integrante; máximo 10 por brigada). La API tiene 19 operaciones.
 
 ## 8. Frontend (resumen)
 
@@ -99,4 +102,5 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 - Prompt 2 (brigadas e ingreso): hecho.
 - Prompt 3 (misiones): hecho.
 - Prompt 4 (respuestas y autocorrección): hecho.
-- Siguiente: docente (pendientes, detalle de respuesta, calificación, ajustes, cierre).
+- Prompt 5 (docente): hecho.
+- Siguiente: ranking y pantalla final (GET /api/ranking y GET /api/final).
