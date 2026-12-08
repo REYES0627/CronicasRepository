@@ -26,7 +26,7 @@ Aplicación web para aulas: brigadas de estudiantes resuelven 4 misiones sobre l
 - Un solo proyecto: FastAPI sirve la API (/api/...) y las páginas de static/. Es el ÚNICO que habla con Supabase, con la clave de servicio. El navegador nunca recibe esa clave.
 - app/main.py: crea la app, incluye los 5 routers y monta StaticFiles en "/" AL FINAL (si no, tapa las rutas /api).
 - app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint; ranking.py atiende también GET /api/final), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), app/services/calificacion.py (validar_calificacion, función pura), app/services/final.py (textos_nivel, mision_a_reforzar, MENSAJE_CIERRE y NOTA_NIVEL; funciones puras), scripts/ (verificaciones), static/ (páginas, css, js, img).
-- Frontend ya construido: static/index.html, misiones.html, mision.html, ranking.html, final.html, css/base.css, css/archivo.css, css/mision.css, css/pantallas.css, js/api.js (Cronicas.api), js/sesion.js (Cronicas.sesion), js/ingreso.js, js/misiones.js, js/mision.js, js/mision-logica.js (Cronicas.logica: validaciones y utilidades puras), js/ranking.js, js/final.js, js/pantallas-logica.js (Cronicas.pantallas: textos y utilidades puras de ranking y pantalla final), img/sombra.svg, img/sello-404.svg, img/sello-restaurado.svg. scripts/probar_frontend.py revisa el frontend sin navegador y ejecuta scripts/probar_logica_mision.js y scripts/probar_logica_pantallas.js con node.
+- Frontend ya construido: static/index.html, misiones.html, mision.html, ranking.html, final.html, static/docente/login.html, brigadas.html, misiones.html, css/base.css, css/archivo.css, css/mision.css, css/pantallas.css, css/docente.css, js/api.js (Cronicas.api), js/sesion.js (Cronicas.sesion), js/ingreso.js, js/misiones.js, js/mision.js, js/mision-logica.js (Cronicas.logica: validaciones y utilidades puras), js/ranking.js, js/final.js, js/pantallas-logica.js (Cronicas.pantallas: textos y utilidades puras de ranking y pantalla final), js/docente.js (Cronicas.docente: clave en sessionStorage, requerir, llamar con manejo de 401, navegación), js/docente-logica.js (Cronicas.docenteLogica: validaciones y textos puros), js/docente-login.js, js/docente-brigadas.js, js/docente-misiones.js, img/sombra.svg, img/sello-404.svg, img/sello-restaurado.svg. scripts/probar_frontend.py revisa el frontend sin navegador y ejecuta scripts/probar_logica_mision.js, scripts/probar_logica_pantallas.js y scripts/probar_logica_docente.js con node.
 - Autenticación sin cuentas: la brigada envía su código en la cabecera X-Codigo-Brigada (se normaliza strip().upper()); el docente envía su clave en X-Clave-Docente (comparar con secrets.compare_digest). Dependencias: obtener_brigada y requerir_docente.
 - Errores: HTTPException con mensajes en español, sin exponer valores de claves.
 
@@ -89,7 +89,7 @@ Docente (resultados): GET /api/docente/resultados (ranking completo con códigos
 
 ## 8. Frontend (resumen)
 
-- Páginas: index, misiones, mision, ranking, final (brigada) y static/docente/* (login, brigadas, pendientes, calificar, ajustes, resultados, cierre).
+- Páginas: index, misiones, mision, ranking, final (brigada) y static/docente/* (login, brigadas, misiones, pendientes, calificar, ajustes, resultados, cierre).
 - La brigada guarda su código en el navegador y lo envía en cada consulta. Misiones y ranking consultan la API cada 5 s con fetch y se pausan si la pestaña no está visible.
 - Misión 2: orden con botones subir/bajar (sin arrastrar y soltar); ubicación elegida de una lista junto al mapa. Misión 4: evidencias elegidas por código.
 - Paleta: carbón #202124, marrón #76543B, pergamino #E8D9B5, rojo oscuro #8C3030, oro #B99A56. Títulos en serif, textos largos en sans serif clara.
@@ -119,6 +119,13 @@ Docente (resultados): GET /api/docente/resultados (ranking completo con códigos
 - Los niveles usan oro, pergamino y marrón, nunca rojo.
 - El sello dorado de archivo restaurado solo se muestra sobre fondo carbón.
 - Los "reconocimientos" del PDF no están definidos y no se inventan.
+- La clave del docente solo se guarda en `sessionStorage` ("cronicas_clave_docente") y nunca en `localStorage`, la URL, el DOM ni la consola.
+- Las páginas del docente usan `Cronicas.docente.llamar`, que borra la clave y vuelve a `login.html?motivo=clave` ante un 401.
+- La navegación del panel se construye con `Cronicas.docente.pintarNavegacion`.
+- El panel del docente no usa sondeo salvo que un prompt lo indique (se actualiza al cargar, con botón "Actualizar" y tras cada acción).
+- Cerrar una misión pide confirmación dentro de la página.
+- Las páginas del docente llevan `noindex`.
+- El código de brigada recién creado se muestra una vez en grande y se puede copiar e imprimir.
 
 ## 9. Forma de trabajo
 
@@ -134,4 +141,6 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 - Prompt 6 (ranking, final y resultados) hecho: backend completo con 20 operaciones.
 - Prompt 7 (base visual, ingreso y misiones) hecho.
 - Prompt 8 (pantalla de misión) hecho.
-- Prompt 9 (ranking y pantalla final) hecho; siguiente: panel del docente (login, brigadas, pendientes, calificar, ajustes, resultados y cierre).
+- Prompt 9 (ranking y pantalla final) hecho.
+- Prompt 10 (login, brigadas y misiones del docente) hecho; siguiente: bandeja "Por calificar" (pendientes.html) y pantalla de calificar (calificar.html).
+- Pendiente: la API no tiene ruta para desactivar ni borrar brigadas (decisión del usuario pendiente).

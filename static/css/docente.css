@@ -1,0 +1,343 @@
+/* Estilos del panel del docente. */
+
+.navegacion-docente {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 1rem 0 1.25rem;
+}
+
+.navegacion-docente a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 2px solid var(--marron);
+  border-radius: 6px;
+  color: var(--pergamino);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.navegacion-docente a:hover {
+  background-color: var(--pergamino);
+  color: var(--carbon);
+}
+
+.navegacion-docente .activo {
+  background-color: var(--oro);
+  border-color: var(--oro);
+  color: var(--carbon);
+}
+
+.navegacion-docente .activo:hover {
+  background-color: var(--oro);
+  color: var(--carbon);
+}
+
+.navegacion-docente button {
+  margin-left: auto;
+}
+
+.login-docente {
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.volver-inicio {
+  margin-top: 1rem;
+}
+
+.boton-docente-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem;
+  border: 2px solid var(--marron);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--marron);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton-docente-secundario:hover {
+  background-color: var(--marron);
+  color: var(--pergamino);
+}
+
+.boton-docente-secundario:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.ayuda-campo {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.acciones-formulario,
+.acciones-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.acciones-formulario {
+  margin-top: 0.75rem;
+}
+
+.barra-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1rem 0;
+}
+
+.barra-seccion h2 {
+  margin: 0;
+}
+
+.tarjeta-brigada {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tarjeta-brigada__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tarjeta-brigada__cabecera h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.codigo-brigada {
+  display: inline-block;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--marron);
+  border-radius: 4px;
+  background-color: var(--carbon);
+  color: var(--oro);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+
+.cupo {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.lista-integrantes {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.lista-integrantes li {
+  margin-bottom: 0.2rem;
+}
+
+.etiqueta-rol {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background-color: var(--marron);
+  color: var(--pergamino);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.sin-integrantes {
+  margin: 0.35rem 0 0;
+  font-style: italic;
+}
+
+.formulario-integrantes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.fila-integrante {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--marron);
+  border-radius: 6px;
+}
+
+.campo-integrante label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.fila-integrante input,
+.fila-integrante select,
+.mini-formulario input,
+.mini-formulario select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.65rem;
+  border: 2px solid var(--marron);
+  border-radius: 6px;
+  background-color: var(--pergamino);
+  color: var(--carbon);
+  font: inherit;
+}
+
+.fila-integrante .quitar-integrante {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+.mini-formulario {
+  margin-top: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--marron);
+  border-radius: 6px;
+  background-color: rgba(32, 33, 36, 0.08);
+}
+
+.mini-formulario__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.codigo-creado {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 3px solid var(--oro);
+  border-radius: 6px;
+  background-color: var(--carbon-claro);
+  color: var(--pergamino);
+  text-align: center;
+}
+
+.codigo-creado p {
+  color: var(--pergamino);
+}
+
+.codigo-creado__valor {
+  display: block;
+  margin: 0.5rem 0;
+  color: var(--oro);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.rejilla-brigadas,
+.rejilla-misiones-docente {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.resumen-misiones {
+  margin: 0.5rem 0;
+  color: var(--oro);
+  font-weight: 700;
+}
+
+.tarjeta-mision-docente {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tarjeta-mision-docente h2 {
+  margin-bottom: 0.25rem;
+}
+
+@media (min-width: 720px) {
+  .rejilla-brigadas,
+  .rejilla-misiones-docente {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fila-integrante {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .fila-integrante .campo-integrante {
+    flex: 1 1 0;
+  }
+
+  .fila-integrante .quitar-integrante {
+    flex: 0 0 auto;
+  }
+}
+
+@media print {
+  .navegacion-docente,
+  .encabezado,
+  .seccion-crear,
+  #codigo-creado,
+  .acciones-lista,
+  #avisos,
+  #anuncios,
+  .nota-actualizacion,
+  .nota-panel,
+  form,
+  button {
+    display: none !important;
+  }
+
+  body,
+  .documento,
+  .tarjeta-brigada {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  .documento,
+  .tarjeta-brigada {
+    border-color: #000000 !important;
+    box-shadow: none !important;
+  }
+
+  .tarjeta-brigada {
+    break-inside: avoid;
+  }
+
+  .codigo-brigada,
+  .insignia,
+  .etiqueta-rol {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  .rejilla-brigadas {
+    display: block !important;
+  }
+
+  .rejilla-brigadas .tarjeta-brigada {
+    margin-bottom: 1rem;
+  }
+}

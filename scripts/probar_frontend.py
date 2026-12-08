@@ -1,4 +1,4 @@
-"""Verificacion de solo lectura del frontend de brigada.
+"""Verificacion de solo lectura del frontend de brigada y del docente.
 
 Ejecutar con: uv run python scripts/probar_frontend.py
 
@@ -33,6 +33,9 @@ PAGINAS = [
     ("mision.html", "/mision.html"),
     ("ranking.html", "/ranking.html"),
     ("final.html", "/final.html"),
+    ("docente/login.html", "/docente/login.html"),
+    ("docente/brigadas.html", "/docente/brigadas.html"),
+    ("docente/misiones.html", "/docente/misiones.html"),
 ]
 
 JS_ETAPA = [
@@ -45,6 +48,11 @@ JS_ETAPA = [
     "js/pantallas-logica.js",
     "js/ranking.js",
     "js/final.js",
+    "js/docente.js",
+    "js/docente-logica.js",
+    "js/docente-login.js",
+    "js/docente-brigadas.js",
+    "js/docente-misiones.js",
 ]
 
 CSS_ETAPA = ["css/base.css", "css/archivo.css"]
@@ -54,6 +62,7 @@ ARCHIVOS_ETAPA = [
     "static/css/archivo.css",
     "static/css/mision.css",
     "static/css/pantallas.css",
+    "static/css/docente.css",
     "static/img/sombra.svg",
     "static/img/sello-404.svg",
     "static/img/sello-restaurado.svg",
@@ -66,19 +75,32 @@ ARCHIVOS_ETAPA = [
     "static/js/pantallas-logica.js",
     "static/js/ranking.js",
     "static/js/final.js",
+    "static/js/docente.js",
+    "static/js/docente-logica.js",
+    "static/js/docente-login.js",
+    "static/js/docente-brigadas.js",
+    "static/js/docente-misiones.js",
     "static/index.html",
     "static/misiones.html",
     "static/mision.html",
     "static/ranking.html",
     "static/final.html",
+    "static/docente/login.html",
+    "static/docente/brigadas.html",
+    "static/docente/misiones.html",
     "scripts/probar_frontend.py",
     "scripts/probar_logica_mision.js",
     "scripts/probar_logica_pantallas.js",
+    "scripts/probar_logica_docente.js",
     "AGENTS.md",
 ]
 
 ARCHIVOS_VACIOS = [
-    "static/js/docente.js",
+    "static/docente/pendientes.html",
+    "static/docente/calificar.html",
+    "static/docente/ajustes.html",
+    "static/docente/resultados.html",
+    "static/docente/cierre.html",
 ]
 
 COLORES_PALETA = [
@@ -304,10 +326,14 @@ def comprobar_contenido() -> None:
         "mision.html",
         "ranking.html",
         "final.html",
+        "docente/login.html",
+        "docente/brigadas.html",
+        "docente/misiones.html",
         "css/base.css",
         "css/archivo.css",
         "css/mision.css",
         "css/pantallas.css",
+        "css/docente.css",
     ]:
         texto = (STATIC / rel).read_text(encoding="utf-8")
         if "perdiste" in texto.lower():
@@ -498,17 +524,6 @@ def comprobar_vacios() -> None:
             problemas.append(f"{rel}: no existe")
         elif ruta.stat().st_size != 0:
             problemas.append(f"{rel}: {ruta.stat().st_size} bytes")
-
-    directorio = STATIC / "docente"
-    if not directorio.exists():
-        problemas.append("static/docente: no existe")
-    else:
-        for ruta in sorted(directorio.iterdir()):
-            if ruta.is_file() and ruta.stat().st_size != 0:
-                relativa = ruta.relative_to(RAIZ_PROYECTO)
-                problemas.append(
-                    f"{relativa}: {ruta.stat().st_size} bytes"
-                )
 
     informar("i", not problemas, f"problemas={problemas}")
 
@@ -807,6 +822,296 @@ def comprobar_sin_almacenamiento() -> None:
     informar("p", not problemas, f"problemas={problemas}")
 
 
+def analizar_pagina(cliente, url: str):
+    """Devuelve la respuesta y el analizador HTML de una pagina."""
+    respuesta = cliente.get(url)
+    analizador = AnalizadorHtml()
+    analizador.feed(respuesta.text)
+    analizador.close()
+    return respuesta, analizador
+
+
+def comprobar_carga_docente(cliente) -> None:
+    """Comprueba hojas, scripts, noindex y orden de paginas docente."""
+    login_respuesta, login_html = analizar_pagina(
+        cliente, "/docente/login.html"
+    )
+    brigadas_respuesta, brigadas_html = analizar_pagina(
+        cliente, "/docente/brigadas.html"
+    )
+    misiones_respuesta, misiones_html = analizar_pagina(
+        cliente, "/docente/misiones.html"
+    )
+
+    hojas_login_brigadas = [
+        "../css/base.css",
+        "../css/archivo.css",
+        "../css/docente.css",
+    ]
+    hojas_misiones = [
+        "../css/base.css",
+        "../css/archivo.css",
+        "../css/mision.css",
+        "../css/docente.css",
+    ]
+    scripts_base = [
+        "../js/sesion.js",
+        "../js/api.js",
+        "../js/docente-logica.js",
+        "../js/docente.js",
+    ]
+    scripts_login = scripts_base + ["../js/docente-login.js"]
+    scripts_brigadas = scripts_base + [
+        "../js/docente-brigadas.js"
+    ]
+    scripts_misiones = scripts_base + [
+        "../js/docente-misiones.js"
+    ]
+
+    def hojas(analizador):
+        return [hoja.strip() for hoja in analizador.hojas]
+
+    def scripts(analizador):
+        return [
+            script["src"].strip() for script in analizador.scripts
+        ]
+
+    def defer(analizador):
+        return all(
+            script["defer"] for script in analizador.scripts
+        )
+
+    def noindex(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<meta\b[^>]*name="robots"[^>]*content="noindex"',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+            or re.search(
+                r'<meta\b[^>]*content="noindex"[^>]*name="robots"',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    css = cliente.get("/css/docente.css")
+    correcto = (
+        login_respuesta.status_code == 200
+        and brigadas_respuesta.status_code == 200
+        and misiones_respuesta.status_code == 200
+        and hojas(login_html) == hojas_login_brigadas
+        and hojas(brigadas_html) == hojas_login_brigadas
+        and hojas(misiones_html) == hojas_misiones
+        and scripts(login_html) == scripts_login
+        and scripts(brigadas_html) == scripts_brigadas
+        and scripts(misiones_html) == scripts_misiones
+        and bool(login_html.scripts)
+        and bool(brigadas_html.scripts)
+        and bool(misiones_html.scripts)
+        and defer(login_html)
+        and defer(brigadas_html)
+        and defer(misiones_html)
+        and noindex(login_respuesta.text)
+        and noindex(brigadas_respuesta.text)
+        and noindex(misiones_respuesta.text)
+        and css.status_code == 200
+    )
+    informar(
+        "q",
+        correcto,
+        f"hojas_login={hojas(login_html)},"
+        f" hojas_misiones={hojas(misiones_html)},"
+        f" scripts_login={scripts(login_html)},"
+        f" scripts_brigadas={scripts(brigadas_html)},"
+        f" scripts_misiones={scripts(misiones_html)},"
+        f" defer=({defer(login_html)},{defer(brigadas_html)},"
+        f"{defer(misiones_html)}),"
+        f" GET /css/docente.css -> {css.status_code}",
+    )
+
+
+def comprobar_estructura_docente(cliente) -> None:
+    """Comprueba input de clave, navegacion y anuncios."""
+    login = cliente.get("/docente/login.html").text
+    brigadas = cliente.get("/docente/brigadas.html").text
+    misiones = cliente.get("/docente/misiones.html").text
+
+    password_ok = (
+        re.search(
+            r'<input\b(?=[^>]*type="password")'
+            r'(?=[^>]*autocomplete="off")[^>]*>',
+            login,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+
+    def nav_ok(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<nav\b(?=[^>]*id="navegacion-docente")'
+                r'(?=[^>]*aria-label="Panel del docente")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    def anuncios_ok(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<[a-z]+\b(?=[^>]*id="anuncios")'
+                r'(?=[^>]*aria-live="polite")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    informar(
+        "r",
+        password_ok
+        and nav_ok(brigadas)
+        and nav_ok(misiones)
+        and anuncios_ok(brigadas)
+        and anuncios_ok(misiones),
+        f"password={password_ok},"
+        f" nav_brigadas={nav_ok(brigadas)},"
+        f" nav_misiones={nav_ok(misiones)},"
+        f" anuncios_brigadas={anuncios_ok(brigadas)},"
+        f" anuncios_misiones={anuncios_ok(misiones)}",
+    )
+
+
+def comprobar_seguridad_clave() -> None:
+    """Comprueba que la clave no se exponga en archivos docente."""
+    archivos_js = [
+        "js/docente.js",
+        "js/docente-logica.js",
+        "js/docente-login.js",
+        "js/docente-brigadas.js",
+        "js/docente-misiones.js",
+    ]
+    problemas = []
+    textos = {}
+    for rel in archivos_js:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        textos[rel] = texto
+        if "localStorage" in texto:
+            problemas.append(f"{rel}: contiene localStorage")
+        if "console.log" in texto:
+            problemas.append(f"{rel}: contiene console.log")
+        if "?clave=" in texto or "&clave=" in texto:
+            problemas.append(f"{rel}: clave en la URL")
+        if (
+            "location.search" in texto
+            and "cronicas_clave_docente" in texto
+        ):
+            problemas.append(
+                f"{rel}: clave leida de location.search"
+            )
+
+    docente = textos["js/docente.js"]
+    if "sessionStorage" not in docente:
+        problemas.append("docente.js: falta sessionStorage")
+    if "cronicas_clave_docente" not in docente:
+        problemas.append(
+            "docente.js: falta cronicas_clave_docente"
+        )
+
+    for rel in (
+        "docente/login.html",
+        "docente/brigadas.html",
+        "docente/misiones.html",
+    ):
+        contenido = (STATIC / rel).read_text(encoding="utf-8")
+        if "DOCENTE_CLAVE" in contenido:
+            problemas.append(f"{rel}: contiene DOCENTE_CLAVE")
+
+    informar("s", not problemas, f"problemas={problemas}")
+
+
+def comprobar_rutas_docente() -> None:
+    """Comprueba rutas y ausencia de sondeo en los JS docente."""
+    docente = (STATIC / "js" / "docente.js").read_text(
+        encoding="utf-8"
+    )
+    brigadas = (STATIC / "js" / "docente-brigadas.js").read_text(
+        encoding="utf-8"
+    )
+    misiones = (STATIC / "js" / "docente-misiones.js").read_text(
+        encoding="utf-8"
+    )
+    archivos = [
+        "js/docente.js",
+        "js/docente-logica.js",
+        "js/docente-login.js",
+        "js/docente-brigadas.js",
+        "js/docente-misiones.js",
+    ]
+    problemas = []
+
+    for token in ("login.html", "motivo=clave"):
+        if token not in docente:
+            problemas.append(f"docente.js: falta {token}")
+    for token in ("/api/docente/brigadas", "/integrantes"):
+        if token not in brigadas:
+            problemas.append(
+                f"docente-brigadas.js: falta {token}"
+            )
+    for token in ("/api/docente/misiones", "PATCH"):
+        if token not in misiones:
+            problemas.append(
+                f"docente-misiones.js: falta {token}"
+            )
+    for rel in archivos:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        for token in ("setInterval", "iniciarSondeo"):
+            if token in texto:
+                problemas.append(f"{rel}: contiene {token}")
+
+    informar("t", not problemas, f"problemas={problemas}")
+
+
+def comprobar_node_docente() -> None:
+    """Ejecuta la prueba de logica docente con node."""
+    node = shutil.which("node")
+    if not node:
+        informar("u", True, "OMITIDO: node no está instalado")
+        return
+
+    proceso = subprocess.run(
+        [
+            node,
+            str(
+                RAIZ_PROYECTO
+                / "scripts"
+                / "probar_logica_docente.js"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(RAIZ_PROYECTO),
+    )
+    salida = (proceso.stdout or "").strip()
+    errores = (proceso.stderr or "").strip()
+    if salida:
+        print(salida)
+    if errores:
+        print(errores)
+    informar(
+        "u",
+        proceso.returncode == 0,
+        "node scripts/probar_logica_docente.js -> código "
+        f"{proceso.returncode}",
+    )
+
+
 def probar_paginas(cliente) -> None:
     """Ejecuta las comprobaciones propias de cada pagina."""
     for nombre, url in PAGINAS:
@@ -816,8 +1121,7 @@ def probar_paginas(cliente) -> None:
 
 def main() -> int:
     print(
-        "Pruebas del frontend de brigada: ingreso, misiones,"
-        " misión, ranking y final"
+        "Pruebas del frontend de brigada y panel del docente"
     )
     print("-" * 60)
 
@@ -838,6 +1142,11 @@ def main() -> int:
     ejecutar_seguro("n", comprobar_node_pantallas)
     ejecutar_seguro("o", comprobar_rutas_pantallas)
     ejecutar_seguro("p", comprobar_sin_almacenamiento)
+    ejecutar_seguro("q", comprobar_carga_docente, cliente)
+    ejecutar_seguro("r", comprobar_estructura_docente, cliente)
+    ejecutar_seguro("s", comprobar_seguridad_clave)
+    ejecutar_seguro("t", comprobar_rutas_docente)
+    ejecutar_seguro("u", comprobar_node_docente)
 
     correctas = sum(1 for resultado in resultados if resultado)
     total = len(resultados)

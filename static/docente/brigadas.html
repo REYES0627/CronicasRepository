@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Brigadas · Panel del docente</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/archivo.css">
+  <link rel="stylesheet" href="../css/docente.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header class="encabezado">
+      <h1>Brigadas</h1>
+    </header>
+
+    <nav id="navegacion-docente" class="navegacion-docente" aria-label="Panel del docente"></nav>
+
+    <div id="avisos" class="aviso oculto" aria-live="polite"></div>
+    <div id="anuncios" class="solo-lectores" aria-live="polite"></div>
+
+    <section class="documento seccion-crear" aria-labelledby="titulo-crear">
+      <h2 id="titulo-crear">Crear brigada</h2>
+      <form id="formulario-brigada" novalidate>
+        <div class="campo">
+          <label for="nombre-brigada">Nombre de la brigada</label>
+          <input id="nombre-brigada" type="text" maxlength="80" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="codigo-nueva">Código (opcional)</label>
+          <input id="codigo-nueva" type="text" maxlength="20" autocapitalize="characters" spellcheck="false" autocomplete="off">
+          <p class="ayuda-campo">
+            Si lo dejas vacío, se genera uno automáticamente.
+          </p>
+        </div>
+        <div id="filas-integrantes" class="formulario-integrantes"></div>
+        <div class="acciones-formulario">
+          <button id="boton-agregar-integrante" class="boton-docente-secundario" type="button">Agregar integrante</button>
+          <button id="boton-crear-brigada" class="boton" type="submit">Crear brigada</button>
+        </div>
+        <div id="aviso-creacion" class="aviso aviso-error oculto" role="alert"></div>
+      </form>
+    </section>
+
+    <div id="codigo-creado"></div>
+
+    <section class="seccion-lista" aria-labelledby="titulo-brigadas">
+      <div class="barra-seccion">
+        <h2 id="titulo-brigadas">Brigadas creadas</h2>
+        <div class="acciones-lista">
+          <button id="boton-actualizar" class="boton-secundario" type="button">Actualizar</button>
+          <button id="boton-imprimir" class="boton-secundario" type="button">Imprimir códigos</button>
+        </div>
+      </div>
+      <div id="lista-brigadas" class="rejilla-brigadas">
+        <p id="estado-brigadas">Cargando brigadas…</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="../js/sesion.js" defer></script>
+  <script src="../js/api.js" defer></script>
+  <script src="../js/docente-logica.js" defer></script>
+  <script src="../js/docente.js" defer></script>
+  <script src="../js/docente-brigadas.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Panel del docente · Crónicas de Resistencia</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/archivo.css">
+  <link rel="stylesheet" href="../css/docente.css">
+</head>
+<body>
+  <main class="contenedor">
+    <h1>Panel del docente</h1>
+
+    <section class="documento login-docente">
+      <form id="formulario-login" novalidate>
+        <div class="campo">
+          <label for="clave-docente">Clave de docente</label>
+          <input id="clave-docente" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <div id="avisos" class="aviso aviso-error oculto" role="alert"></div>
+        <button id="boton-entrar" class="boton" type="submit">Entrar al panel</button>
+      </form>
+    </section>
+
+    <p class="volver-inicio">
+      <a href="../index.html">← Volver al inicio</a>
+    </p>
+  </main>
+
+  <script src="../js/sesion.js" defer></script>
+  <script src="../js/api.js" defer></script>
+  <script src="../js/docente-logica.js" defer></script>
+  <script src="../js/docente.js" defer></script>
+  <script src="../js/docente-login.js" defer></script>
+</body>
+</html>
