@@ -38,6 +38,12 @@
     elementos.avisos.classList.remove("oculto");
   }
 
+  function mostrarAvisoExito(mensaje) {
+    elementos.avisos.textContent = mensaje;
+    elementos.avisos.classList.remove("oculto");
+    elementos.avisos.focus();
+  }
+
   function limpiarErrorCreacion() {
     elementos.avisoCreacion.textContent = "";
     elementos.avisoCreacion.classList.add("oculto");
@@ -312,6 +318,198 @@
     return contenedor;
   }
 
+  function abrirConfirmacion(
+    tarjeta,
+    texto,
+    textoSi,
+    claseSi,
+    alConfirmar,
+    botonOrigen
+  ) {
+    if (tarjeta.querySelector(".confirmacion")) {
+      return;
+    }
+
+    var caja = crear("div", "confirmacion");
+    caja.appendChild(crear("p", null, texto));
+
+    var acciones = crear("div", "confirmacion__acciones");
+    var si = crear("button", claseSi, textoSi);
+    si.type = "button";
+    var no = crear("button", "boton-secundario", "Cancelar");
+    no.type = "button";
+    acciones.appendChild(si);
+    acciones.appendChild(no);
+    caja.appendChild(acciones);
+    tarjeta.appendChild(caja);
+    si.focus();
+
+    no.addEventListener("click", function () {
+      if (caja.parentNode === tarjeta) {
+        tarjeta.removeChild(caja);
+      }
+      botonOrigen.focus();
+    });
+
+    si.addEventListener("click", function () {
+      alConfirmar(si, no, caja);
+    });
+  }
+
+  function crearAcciones(
+    tarjeta,
+    brigada,
+    mostrarError,
+    limpiarError
+  ) {
+    var acciones = crear("div", "acciones-brigada");
+    var L = Cronicas.listadoLogica;
+    var accion = L.accionActivaBrigada(brigada.activa);
+
+    var botonActiva = crear(
+      "button",
+      "boton-docente-secundario",
+      accion
+    );
+    botonActiva.type = "button";
+    botonActiva.setAttribute(
+      "aria-label",
+      accion + ": " + brigada.nombre
+    );
+
+    var botonBorrar = crear(
+      "button",
+      "boton-peligro",
+      "Borrar brigada"
+    );
+    botonBorrar.type = "button";
+    botonBorrar.setAttribute(
+      "aria-label",
+      "Borrar la brigada " + brigada.nombre
+    );
+
+    acciones.appendChild(botonActiva);
+    acciones.appendChild(botonBorrar);
+    tarjeta.appendChild(acciones);
+
+    function deshabilitar(estado) {
+      var botones = tarjeta.querySelectorAll("button");
+      for (var i = 0; i < botones.length; i += 1) {
+        botones[i].disabled = estado;
+      }
+    }
+
+    function aplicarActiva(
+      nuevaActiva,
+      si,
+      no,
+      caja
+    ) {
+      deshabilitar(true);
+      if (si) {
+        si.disabled = true;
+        no.disabled = true;
+      }
+      Cronicas.docente
+        .llamar("/api/docente/brigadas/" + brigada.id, {
+          metodo: "PATCH",
+          cuerpo: { activa: nuevaActiva }
+        })
+        .then(function () {
+          limpiarError();
+          if (caja && caja.parentNode === tarjeta) {
+            tarjeta.removeChild(caja);
+          }
+          var mensaje = L.textoResultadoActiva(
+            nuevaActiva,
+            brigada.nombre
+          );
+          return cargarBrigadas().then(function () {
+            mostrarAvisoExito(mensaje);
+            Cronicas.docente.anunciar(mensaje);
+          });
+        })
+        .catch(function (error) {
+          deshabilitar(false);
+          if (si) {
+            si.disabled = false;
+            no.disabled = false;
+          }
+          mostrarError(
+            error && error.mensaje
+              ? error.mensaje
+              : "No se pudo actualizar la brigada."
+          );
+        });
+    }
+
+    function aplicarBorrado(si, no, caja) {
+      deshabilitar(true);
+      si.disabled = true;
+      no.disabled = true;
+      Cronicas.docente
+        .llamar("/api/docente/brigadas/" + brigada.id, {
+          metodo: "DELETE"
+        })
+        .then(function () {
+          limpiarError();
+          if (caja.parentNode === tarjeta) {
+            tarjeta.removeChild(caja);
+          }
+          var mensaje = L.textoResultadoBorrado(
+            brigada.nombre
+          );
+          return cargarBrigadas().then(function () {
+            mostrarAvisoExito(mensaje);
+            Cronicas.docente.anunciar(mensaje);
+          });
+        })
+        .catch(function (error) {
+          deshabilitar(false);
+          si.disabled = false;
+          no.disabled = false;
+          mostrarError(
+            error && error.mensaje
+              ? error.mensaje
+              : "No se pudo borrar la brigada."
+          );
+        });
+    }
+
+    // Reactivar es inmediato; desactivar y borrar piden confirmación.
+    botonActiva.addEventListener("click", function () {
+      limpiarError();
+      if (brigada.activa) {
+        abrirConfirmacion(
+          tarjeta,
+          L.textoConfirmacionDesactivar(),
+          "Sí, desactivar",
+          "boton",
+          function (si, no, caja) {
+            aplicarActiva(false, si, no, caja);
+          },
+          botonActiva
+        );
+      } else {
+        aplicarActiva(true, null, null, null);
+      }
+    });
+
+    botonBorrar.addEventListener("click", function () {
+      limpiarError();
+      abrirConfirmacion(
+        tarjeta,
+        L.textoConfirmacionBorrar(),
+        "Sí, borrar",
+        "boton-peligro",
+        function (si, no, caja) {
+          aplicarBorrado(si, no, caja);
+        },
+        botonBorrar
+      );
+    });
+  }
+
   function crearTarjeta(brigada) {
     var tarjeta = crear("article", "documento tarjeta-brigada");
     var cabecera = crear("div", "tarjeta-brigada__cabecera");
@@ -413,6 +611,8 @@
     } else {
       tarjeta.appendChild(crear("p", "cupo", "Cupo completo."));
     }
+
+    crearAcciones(tarjeta, brigada, mostrarError, limpiarError);
 
     return tarjeta;
   }
@@ -600,6 +800,8 @@
     }
 
     Cronicas.docente.pintarNavegacion("brigadas.html");
+
+    elementos.avisos.tabIndex = -1;
 
     elementos.botonAgregar.addEventListener("click", agregarFila);
     elementos.formulario.addEventListener(

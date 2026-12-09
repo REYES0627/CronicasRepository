@@ -71,6 +71,7 @@
       { texto: "Brigadas", destino: "brigadas.html" },
       { texto: "Misiones", destino: "misiones.html" },
       { texto: "Por calificar", destino: "pendientes.html" },
+      { texto: "Respuestas", destino: "respuestas.html" },
       { texto: "Ajustes", destino: "ajustes.html" },
       { texto: "Resultados", destino: "resultados.html" },
       { texto: "Cierre", destino: "cierre.html" }

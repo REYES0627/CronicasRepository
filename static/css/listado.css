@@ -1,0 +1,122 @@
+/* Estilos de la página "Todas las respuestas" del docente. */
+
+.opcion-casilla {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.opcion-casilla input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--marron);
+}
+
+.opcion-casilla input[type="checkbox"]:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.paginacion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: stretch;
+  margin: 1rem 0;
+}
+
+.paginacion__rango {
+  margin: 0;
+  font-weight: 700;
+}
+
+.paginacion button {
+  min-height: 44px;
+}
+
+.fila-respuesta--anterior {
+  border-style: dashed;
+  background-color: #D9C89E;
+}
+
+.fila-respuesta__anterior {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border: 1px dashed var(--marron);
+  border-radius: 3px;
+  color: var(--carbon);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.acciones-brigada {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.acciones-brigada button {
+  min-height: 44px;
+}
+
+.boton-peligro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem;
+  border: 2px solid var(--pergamino);
+  border-radius: 6px;
+  background-color: #8C3030;
+  color: var(--pergamino);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton-peligro:hover {
+  background-color: #6F2626;
+}
+
+.boton-peligro:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.boton-peligro:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (min-width: 720px) {
+  .paginacion {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .acciones-brigada {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boton-peligro,
+  .acciones-brigada button {
+    transition: background-color 0.15s ease, color 0.15s ease,
+      border-color 0.15s ease;
+  }
+}
+
+@media print {
+  .paginacion,
+  .acciones-brigada {
+    display: none !important;
+  }
+}

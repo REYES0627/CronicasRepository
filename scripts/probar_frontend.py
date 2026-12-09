@@ -47,6 +47,7 @@ PAGINAS = [
     ("docente/ajustes.html", "/docente/ajustes.html"),
     ("docente/resultados.html", "/docente/resultados.html"),
     ("docente/cierre.html", "/docente/cierre.html"),
+    ("docente/respuestas.html", "/docente/respuestas.html"),
 ]
 
 JS_ETAPA = [
@@ -71,6 +72,8 @@ JS_ETAPA = [
     "js/docente-ajustes.js",
     "js/docente-resultados.js",
     "js/docente-cierre.js",
+    "js/listado-logica.js",
+    "js/docente-respuestas.js",
 ]
 
 CSS_ETAPA = ["css/base.css", "css/archivo.css"]
@@ -83,6 +86,7 @@ ARCHIVOS_ETAPA = [
     "static/css/docente.css",
     "static/css/calificar.css",
     "static/css/gestion.css",
+    "static/css/listado.css",
     "static/img/sombra.svg",
     "static/img/sello-404.svg",
     "static/img/sello-restaurado.svg",
@@ -107,6 +111,8 @@ ARCHIVOS_ETAPA = [
     "static/js/docente-ajustes.js",
     "static/js/docente-resultados.js",
     "static/js/docente-cierre.js",
+    "static/js/listado-logica.js",
+    "static/js/docente-respuestas.js",
     "static/index.html",
     "static/misiones.html",
     "static/mision.html",
@@ -120,12 +126,14 @@ ARCHIVOS_ETAPA = [
     "static/docente/ajustes.html",
     "static/docente/resultados.html",
     "static/docente/cierre.html",
+    "static/docente/respuestas.html",
     "scripts/probar_frontend.py",
     "scripts/probar_logica_mision.js",
     "scripts/probar_logica_pantallas.js",
     "scripts/probar_logica_docente.js",
     "scripts/probar_logica_calificacion.js",
     "scripts/probar_logica_gestion.js",
+    "scripts/probar_logica_listado.js",
     "AGENTS.md",
 ]
 
@@ -873,11 +881,12 @@ def comprobar_carga_docente(cliente) -> None:
         cliente, "/docente/misiones.html"
     )
 
-    hojas_login_brigadas = [
+    hojas_login = [
         "../css/base.css",
         "../css/archivo.css",
         "../css/docente.css",
     ]
+    hojas_brigadas = hojas_login + ["../css/listado.css"]
     hojas_misiones = [
         "../css/base.css",
         "../css/archivo.css",
@@ -888,14 +897,19 @@ def comprobar_carga_docente(cliente) -> None:
         "../js/sesion.js",
         "../js/api.js",
         "../js/docente-logica.js",
-        "../js/docente.js",
     ]
-    scripts_login = scripts_base + ["../js/docente-login.js"]
+    scripts_login = scripts_base + [
+        "../js/docente.js",
+        "../js/docente-login.js",
+    ]
     scripts_brigadas = scripts_base + [
-        "../js/docente-brigadas.js"
+        "../js/listado-logica.js",
+        "../js/docente.js",
+        "../js/docente-brigadas.js",
     ]
     scripts_misiones = scripts_base + [
-        "../js/docente-misiones.js"
+        "../js/docente.js",
+        "../js/docente-misiones.js",
     ]
 
     def hojas(analizador):
@@ -932,8 +946,8 @@ def comprobar_carga_docente(cliente) -> None:
         login_respuesta.status_code == 200
         and brigadas_respuesta.status_code == 200
         and misiones_respuesta.status_code == 200
-        and hojas(login_html) == hojas_login_brigadas
-        and hojas(brigadas_html) == hojas_login_brigadas
+        and hojas(login_html) == hojas_login
+        and hojas(brigadas_html) == hojas_brigadas
         and hojas(misiones_html) == hojas_misiones
         and scripts(login_html) == scripts_login
         and scripts(brigadas_html) == scripts_brigadas
@@ -953,6 +967,7 @@ def comprobar_carga_docente(cliente) -> None:
         "q",
         correcto,
         f"hojas_login={hojas(login_html)},"
+        f" hojas_brigadas={hojas(brigadas_html)},"
         f" hojas_misiones={hojas(misiones_html)},"
         f" scripts_login={scripts(login_html)},"
         f" scripts_brigadas={scripts(brigadas_html)},"
@@ -1797,6 +1812,7 @@ def comprobar_navegacion_gestion(cliente) -> None:
         "brigadas.html",
         "misiones.html",
         "pendientes.html",
+        "respuestas.html",
         "ajustes.html",
         "resultados.html",
         "cierre.html",
@@ -1819,6 +1835,330 @@ def comprobar_navegacion_gestion(cliente) -> None:
         "af",
         not problemas,
         f"destinos={destinos}, problemas={problemas}",
+    )
+
+
+def comprobar_carga_listado(cliente) -> None:
+    """Comprueba hojas, scripts y noindex de todas las respuestas."""
+    respuesta, analizador = analizar_pagina(
+        cliente, "/docente/respuestas.html"
+    )
+    hojas_esperadas = [
+        "../css/base.css",
+        "../css/archivo.css",
+        "../css/mision.css",
+        "../css/docente.css",
+        "../css/calificar.css",
+        "../css/listado.css",
+    ]
+    scripts_esperados = [
+        "../js/sesion.js",
+        "../js/api.js",
+        "../js/docente-logica.js",
+        "../js/calificacion-logica.js",
+        "../js/listado-logica.js",
+        "../js/docente.js",
+        "../js/docente-respuestas.js",
+    ]
+    hojas = [hoja.strip() for hoja in analizador.hojas]
+    scripts = [
+        script["src"].strip() for script in analizador.scripts
+    ]
+    defer = all(
+        script["defer"] for script in analizador.scripts
+    )
+    noindex = (
+        re.search(
+            r'<meta\b[^>]*name="robots"[^>]*content="noindex"',
+            respuesta.text,
+            re.IGNORECASE,
+        )
+        is not None
+        or re.search(
+            r'<meta\b[^>]*content="noindex"[^>]*name="robots"',
+            respuesta.text,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+    css = cliente.get("/css/listado.css")
+
+    informar(
+        "ag",
+        respuesta.status_code == 200
+        and hojas == hojas_esperadas
+        and scripts == scripts_esperados
+        and bool(analizador.scripts)
+        and defer
+        and noindex
+        and css.status_code == 200,
+        f"hojas={hojas}, scripts={scripts}, defer={defer},"
+        f" noindex={noindex}, GET /css/listado.css ->"
+        f" {css.status_code}",
+    )
+
+
+def comprobar_estructura_listado(cliente) -> None:
+    """Comprueba navegacion, avisos, filtros y paginacion."""
+    contenido = cliente.get("/docente/respuestas.html").text
+
+    def nav_ok() -> bool:
+        return (
+            re.search(
+                r'<nav\b(?=[^>]*id="navegacion-docente")'
+                r'(?=[^>]*aria-label="Panel del docente")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    def live_ok(id_elemento: str) -> bool:
+        return (
+            re.search(
+                r'<[a-z]+\b(?=[^>]*id="' + id_elemento + r'")'
+                r'(?=[^>]*aria-live="polite")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    def tiene_id(id_elemento: str) -> bool:
+        return (
+            re.search(
+                r'\bid="' + re.escape(id_elemento) + r'"',
+                contenido,
+            )
+            is not None
+        )
+
+    def opciones(id_select: str) -> int:
+        encontrado = re.search(
+            r'<select\b[^>]*id="' + id_select + r'"[^>]*>'
+            r"(.*?)</select>",
+            contenido,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if not encontrado:
+            return 0
+        return len(
+            re.findall(
+                r"<option\b", encontrado.group(1), re.IGNORECASE
+            )
+        )
+
+    casilla = re.search(
+        r'<input\b(?=[^>]*type="checkbox")'
+        r'(?=[^>]*id="filtro-ultimas")[^>]*>',
+        contenido,
+        re.IGNORECASE,
+    )
+    sin_checked = (
+        casilla is not None
+        and re.search(
+            r"\bchecked\b", casilla.group(0), re.IGNORECASE
+        )
+        is None
+    )
+    ids = [
+        "ayuda-respuestas",
+        "filtro-mision",
+        "filtro-brigada",
+        "filtro-estado",
+        "filtro-ultimas",
+        "resumen-respuestas",
+        "lista-respuestas",
+        "estado-respuestas",
+        "boton-anterior",
+        "boton-siguiente",
+    ]
+    ids_ok = all(tiene_id(id_elemento) for id_elemento in ids)
+    opciones_mision = opciones("filtro-mision")
+    opciones_estado = opciones("filtro-estado")
+
+    informar(
+        "ah",
+        nav_ok()
+        and live_ok("avisos")
+        and live_ok("anuncios")
+        and ids_ok
+        and sin_checked
+        and opciones_mision == 5
+        and opciones_estado == 4,
+        f"nav={nav_ok()}, avisos={live_ok('avisos')},"
+        f" anuncios={live_ok('anuncios')}, ids={ids_ok},"
+        f" checkbox_sin_checked={sin_checked},"
+        f" opciones_mision={opciones_mision},"
+        f" opciones_estado={opciones_estado}",
+    )
+
+
+def comprobar_seguridad_listado() -> None:
+    """Comprueba el contrato y la seguridad de los JS del listado."""
+    respuestas = (
+        STATIC / "js" / "docente-respuestas.js"
+    ).read_text(encoding="utf-8")
+    brigadas = (
+        STATIC / "js" / "docente-brigadas.js"
+    ).read_text(encoding="utf-8")
+    logica = (STATIC / "js" / "listado-logica.js").read_text(
+        encoding="utf-8"
+    )
+    docente = (STATIC / "js" / "docente.js").read_text(
+        encoding="utf-8"
+    )
+    problemas = []
+
+    for token in (
+        "localStorage",
+        "sessionStorage",
+        "console.log",
+        "innerHTML",
+        "setInterval",
+        "iniciarSondeo",
+        "window.confirm",
+        "confirm(",
+        "Cronicas.api.llamar",
+    ):
+        if token in respuestas:
+            problemas.append(
+                f"docente-respuestas.js: contiene {token}"
+            )
+    for token in (
+        "Cronicas.docente.llamar",
+        "construirConsultaRespuestas",
+        "calificar.html?id=",
+        "pintarNavegacion",
+    ):
+        if token not in respuestas:
+            problemas.append(
+                f"docente-respuestas.js: falta {token}"
+            )
+
+    for token in (
+        "PATCH",
+        "DELETE",
+        "/api/docente/brigadas/",
+        "Reactivar",
+        "Borrar",
+    ):
+        if token not in brigadas:
+            problemas.append(
+                f"docente-brigadas.js: falta {token}"
+            )
+    for token in ("confirm(", "innerHTML"):
+        if token in brigadas:
+            problemas.append(
+                f"docente-brigadas.js: contiene {token}"
+            )
+
+    for token in (
+        "localStorage",
+        "sessionStorage",
+        "fetch",
+        "document",
+        "window.location",
+    ):
+        if token in logica:
+            problemas.append(
+                f"listado-logica.js: contiene {token}"
+            )
+
+    if "respuestas.html" not in docente:
+        problemas.append("docente.js: falta respuestas.html")
+
+    informar("ai", not problemas, f"problemas={problemas}")
+
+
+def comprobar_textos_listado() -> None:
+    """Comprueba textos prohibidos y la paleta de listado.css."""
+    archivos = [
+        "docente/respuestas.html",
+        "css/listado.css",
+        "js/listado-logica.js",
+        "js/docente-respuestas.js",
+    ]
+    problemas = []
+    for rel in archivos:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        if "perdiste" in texto.lower():
+            problemas.append(f"{rel}: contiene perdiste")
+        if "DOCENTE_CLAVE" in texto:
+            problemas.append(f"{rel}: contiene DOCENTE_CLAVE")
+
+    css = (STATIC / "css" / "listado.css").read_text(
+        encoding="utf-8"
+    ).lower()
+    if "@media print" not in css:
+        problemas.append("listado.css: falta @media print")
+    if "@media (prefers-reduced-motion" not in css:
+        problemas.append(
+            "listado.css: falta @media (prefers-reduced-motion"
+        )
+    if "#8c3030" not in css:
+        problemas.append("listado.css: falta #8C3030")
+
+    informar("aj", not problemas, f"problemas={problemas}")
+
+
+def comprobar_node_listado() -> None:
+    """Ejecuta la prueba de logica del listado con node."""
+    node = shutil.which("node")
+    if not node:
+        informar("ak", True, "OMITIDO: node no está instalado")
+        return
+
+    proceso = subprocess.run(
+        [
+            node,
+            str(
+                RAIZ_PROYECTO
+                / "scripts"
+                / "probar_logica_listado.js"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(RAIZ_PROYECTO),
+    )
+    salida = (proceso.stdout or "").strip()
+    errores = (proceso.stderr or "").strip()
+    if salida:
+        print(salida)
+    if errores:
+        print(errores)
+    informar(
+        "ak",
+        proceso.returncode == 0,
+        "node scripts/probar_logica_listado.js -> código "
+        f"{proceso.returncode}",
+    )
+
+
+def comprobar_acciones_brigadas() -> None:
+    """Comprueba que las acciones de brigada esten conectadas."""
+    texto = (
+        STATIC / "js" / "docente-brigadas.js"
+    ).read_text(encoding="utf-8")
+    usa_accion = (
+        "Desactivar brigada" in texto
+        or "accionActivaBrigada" in texto
+    )
+    borrar_asociado = (
+        re.search(
+            r'"boton-peligro"[\s\S]{0,200}"Borrar brigada"',
+            texto,
+        )
+        is not None
+    )
+    informar(
+        "al",
+        usa_accion and borrar_asociado,
+        f"usa_accion={usa_accion},"
+        f" borrar_asociado={borrar_asociado}",
     )
 
 
@@ -1868,6 +2208,12 @@ def main() -> int:
     ejecutar_seguro("ad", comprobar_textos_gestion)
     ejecutar_seguro("ae", comprobar_node_gestion)
     ejecutar_seguro("af", comprobar_navegacion_gestion, cliente)
+    ejecutar_seguro("ag", comprobar_carga_listado, cliente)
+    ejecutar_seguro("ah", comprobar_estructura_listado, cliente)
+    ejecutar_seguro("ai", comprobar_seguridad_listado)
+    ejecutar_seguro("aj", comprobar_textos_listado)
+    ejecutar_seguro("ak", comprobar_node_listado)
+    ejecutar_seguro("al", comprobar_acciones_brigadas)
 
     correctas = sum(1 for resultado in resultados if resultado)
     total = len(resultados)
