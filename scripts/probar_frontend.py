@@ -38,6 +38,9 @@ PAGINAS = [
     ("docente/misiones.html", "/docente/misiones.html"),
     ("docente/pendientes.html", "/docente/pendientes.html"),
     ("docente/calificar.html", "/docente/calificar.html"),
+    ("docente/ajustes.html", "/docente/ajustes.html"),
+    ("docente/resultados.html", "/docente/resultados.html"),
+    ("docente/cierre.html", "/docente/cierre.html"),
 ]
 
 JS_ETAPA = [
@@ -58,6 +61,10 @@ JS_ETAPA = [
     "js/calificacion-logica.js",
     "js/docente-pendientes.js",
     "js/docente-calificar.js",
+    "js/gestion-logica.js",
+    "js/docente-ajustes.js",
+    "js/docente-resultados.js",
+    "js/docente-cierre.js",
 ]
 
 CSS_ETAPA = ["css/base.css", "css/archivo.css"]
@@ -69,6 +76,7 @@ ARCHIVOS_ETAPA = [
     "static/css/pantallas.css",
     "static/css/docente.css",
     "static/css/calificar.css",
+    "static/css/gestion.css",
     "static/img/sombra.svg",
     "static/img/sello-404.svg",
     "static/img/sello-restaurado.svg",
@@ -89,6 +97,10 @@ ARCHIVOS_ETAPA = [
     "static/js/calificacion-logica.js",
     "static/js/docente-pendientes.js",
     "static/js/docente-calificar.js",
+    "static/js/gestion-logica.js",
+    "static/js/docente-ajustes.js",
+    "static/js/docente-resultados.js",
+    "static/js/docente-cierre.js",
     "static/index.html",
     "static/misiones.html",
     "static/mision.html",
@@ -99,18 +111,16 @@ ARCHIVOS_ETAPA = [
     "static/docente/misiones.html",
     "static/docente/pendientes.html",
     "static/docente/calificar.html",
+    "static/docente/ajustes.html",
+    "static/docente/resultados.html",
+    "static/docente/cierre.html",
     "scripts/probar_frontend.py",
     "scripts/probar_logica_mision.js",
     "scripts/probar_logica_pantallas.js",
     "scripts/probar_logica_docente.js",
     "scripts/probar_logica_calificacion.js",
+    "scripts/probar_logica_gestion.js",
     "AGENTS.md",
-]
-
-ARCHIVOS_VACIOS = [
-    "static/docente/ajustes.html",
-    "static/docente/resultados.html",
-    "static/docente/cierre.html",
 ]
 
 COLORES_PALETA = [
@@ -341,12 +351,16 @@ def comprobar_contenido() -> None:
         "docente/misiones.html",
         "docente/pendientes.html",
         "docente/calificar.html",
+        "docente/ajustes.html",
+        "docente/resultados.html",
+        "docente/cierre.html",
         "css/base.css",
         "css/archivo.css",
         "css/mision.css",
         "css/pantallas.css",
         "css/docente.css",
         "css/calificar.css",
+        "css/gestion.css",
     ]:
         texto = (STATIC / rel).read_text(encoding="utf-8")
         if "perdiste" in texto.lower():
@@ -529,16 +543,13 @@ def comprobar_api(cliente) -> None:
 
 
 def comprobar_vacios() -> None:
-    """Comprueba que los archivos de etapas futuras sigan vacios."""
+    """Comprueba que ningun archivo de static/ tenga 0 bytes."""
     problemas = []
-    for rel in ARCHIVOS_VACIOS:
-        ruta = RAIZ_PROYECTO / rel
-        if not ruta.exists():
-            problemas.append(f"{rel}: no existe")
-        elif ruta.stat().st_size != 0:
-            problemas.append(f"{rel}: {ruta.stat().st_size} bytes")
+    for ruta in sorted(STATIC.rglob("*")):
+        if ruta.is_file() and ruta.stat().st_size == 0:
+            problemas.append(str(ruta.relative_to(RAIZ_PROYECTO)))
 
-    informar("i", not problemas, f"problemas={problemas}")
+    informar("i", not problemas, f"archivos_vacios={problemas}")
 
 
 def comprobar_carga_mision(cliente) -> None:
@@ -1412,6 +1423,399 @@ def comprobar_node_calificacion() -> None:
     )
 
 
+def comprobar_carga_gestion(cliente) -> None:
+    """Comprueba hojas, scripts y noindex de ajustes, resultados y cierre."""
+    hojas_esperadas = [
+        "../css/base.css",
+        "../css/archivo.css",
+        "../css/mision.css",
+        "../css/pantallas.css",
+        "../css/docente.css",
+        "../css/gestion.css",
+    ]
+    scripts_base = [
+        "../js/sesion.js",
+        "../js/api.js",
+        "../js/docente-logica.js",
+        "../js/calificacion-logica.js",
+        "../js/pantallas-logica.js",
+        "../js/gestion-logica.js",
+        "../js/docente.js",
+    ]
+    propios = {
+        "/docente/ajustes.html": "../js/docente-ajustes.js",
+        "/docente/resultados.html": "../js/docente-resultados.js",
+        "/docente/cierre.html": "../js/docente-cierre.js",
+    }
+
+    def noindex(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<meta\b[^>]*name="robots"[^>]*content="noindex"',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+            or re.search(
+                r'<meta\b[^>]*content="noindex"[^>]*name="robots"',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    problemas = []
+    detalle = []
+    for url, propio in propios.items():
+        respuesta, analizador = analizar_pagina(cliente, url)
+        hojas = [hoja.strip() for hoja in analizador.hojas]
+        scripts = [
+            script["src"].strip() for script in analizador.scripts
+        ]
+        esperados = scripts_base + [propio]
+        defer = all(
+            script["defer"] for script in analizador.scripts
+        )
+        if respuesta.status_code != 200:
+            problemas.append(f"{url}: GET {respuesta.status_code}")
+        if hojas != hojas_esperadas:
+            problemas.append(f"{url}: hojas={hojas}")
+        if scripts != esperados:
+            problemas.append(f"{url}: scripts={scripts}")
+        if not defer:
+            problemas.append(f"{url}: falta defer")
+        if not noindex(respuesta.text):
+            problemas.append(f"{url}: sin noindex")
+        detalle.append((url, hojas, scripts, defer))
+
+    css = cliente.get("/css/gestion.css")
+    if css.status_code != 200:
+        problemas.append(
+            f"GET /css/gestion.css -> {css.status_code}"
+        )
+
+    informar(
+        "aa",
+        not problemas,
+        f"paginas={detalle}, GET /css/gestion.css ->"
+        f" {css.status_code}, problemas={problemas}",
+    )
+
+
+def comprobar_estructura_gestion(cliente) -> None:
+    """Comprueba navegacion, avisos, anuncios y estructura de la etapa."""
+    ajustes = cliente.get("/docente/ajustes.html").text
+    resultados = cliente.get("/docente/resultados.html").text
+    cierre = cliente.get("/docente/cierre.html").text
+
+    def nav_ok(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<nav\b(?=[^>]*id="navegacion-docente")'
+                r'(?=[^>]*aria-label="Panel del docente")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    def anuncios_ok(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<[a-z]+\b(?=[^>]*id="anuncios")'
+                r'(?=[^>]*aria-live="polite")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    def avisos_ok(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<[a-z]+\b(?=[^>]*id="avisos")'
+                r'(?=[^>]*aria-live="polite")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    def tiene_id(contenido: str, id_elemento: str) -> bool:
+        return (
+            re.search(
+                r'\bid="' + re.escape(id_elemento) + r'"',
+                contenido,
+            )
+            is not None
+        )
+
+    ids_ajustes = [
+        "formulario-ajuste",
+        "ajuste-brigada",
+        "ajuste-tipo",
+        "ajuste-puntos",
+        "ajuste-motivo",
+        "ayuda-tipo",
+        "cupos-bonos",
+        "filtro-ajustes",
+        "lista-ajustes",
+    ]
+    ajustes_ids = all(
+        tiene_id(ajustes, id_elemento)
+        for id_elemento in ids_ajustes
+    )
+    opciones_tipo = (
+        '<option value="">' in ajustes
+        and all(
+            f'<option value="{tipo}">' in ajustes
+            for tipo in ("desafio", "archivo", "otro")
+        )
+    )
+
+    body_resultados = (
+        re.search(
+            r'<body\b[^>]*class="[^"]*\bpagina-resultados\b',
+            resultados,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+    tabla_resultados = (
+        re.search(r"<table\b", resultados, re.IGNORECASE)
+        is not None
+        and re.search(
+            r"<caption\b", resultados, re.IGNORECASE
+        )
+        is not None
+        and re.search(
+            r'<th\b[^>]*scope="col"',
+            resultados,
+            re.IGNORECASE,
+        )
+        is not None
+        and re.search(
+            r'<tbody\b[^>]*id="cuerpo-resultados"',
+            resultados,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+
+    ids_cierre = ["estado-juego", "boton-juego", "confirmacion-cierre"]
+    cierre_ids = all(
+        tiene_id(cierre, id_elemento)
+        for id_elemento in ids_cierre
+    ) and tiene_id(cierre, "advertencia-pendientes")
+
+    paginas = (ajustes, resultados, cierre)
+    correcto = (
+        all(nav_ok(pagina) for pagina in paginas)
+        and all(avisos_ok(pagina) for pagina in paginas)
+        and all(anuncios_ok(pagina) for pagina in paginas)
+        and ajustes_ids
+        and opciones_tipo
+        and body_resultados
+        and tabla_resultados
+        and cierre_ids
+    )
+    informar(
+        "ab",
+        correcto,
+        f"nav={[nav_ok(p) for p in paginas]},"
+        f" avisos={[avisos_ok(p) for p in paginas]},"
+        f" anuncios={[anuncios_ok(p) for p in paginas]},"
+        f" ajustes_ids={ajustes_ids},"
+        f" opciones_tipo={opciones_tipo},"
+        f" body_resultados={body_resultados},"
+        f" tabla_resultados={tabla_resultados},"
+        f" cierre_ids={cierre_ids}",
+    )
+
+
+def comprobar_seguridad_gestion() -> None:
+    """Comprueba el contrato y la seguridad de los JS de la etapa."""
+    archivos_pagina = [
+        "js/docente-ajustes.js",
+        "js/docente-resultados.js",
+        "js/docente-cierre.js",
+    ]
+    prohibidos = [
+        "localStorage",
+        "sessionStorage",
+        "console.log",
+        "innerHTML",
+        "setInterval",
+        "iniciarSondeo",
+        "window.confirm",
+        "confirm(",
+        "Cronicas.api.llamar",
+    ]
+    textos = {}
+    problemas = []
+    for rel in archivos_pagina:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        textos[rel] = texto
+        for token in prohibidos:
+            if token in texto:
+                problemas.append(f"{rel}: contiene {token}")
+        for token in (
+            "Cronicas.docente.llamar",
+            "pintarNavegacion",
+        ):
+            if token not in texto:
+                problemas.append(f"{rel}: falta {token}")
+
+    ajustes = textos["js/docente-ajustes.js"]
+    for token in (
+        "/api/docente/ajustes",
+        "/api/docente/brigadas",
+        "DELETE",
+        "POST",
+    ):
+        if token not in ajustes:
+            problemas.append(f"docente-ajustes.js: falta {token}")
+
+    resultados = textos["js/docente-resultados.js"]
+    for token in ("/api/docente/resultados", "print"):
+        if token not in resultados:
+            problemas.append(
+                f"docente-resultados.js: falta {token}"
+            )
+
+    cierre = textos["js/docente-cierre.js"]
+    for token in (
+        "/api/docente/cierre",
+        "/api/docente/resultados",
+        "/api/docente/pendientes",
+        "POST",
+    ):
+        if token not in cierre:
+            problemas.append(f"docente-cierre.js: falta {token}")
+
+    logica = (STATIC / "js" / "gestion-logica.js").read_text(
+        encoding="utf-8"
+    )
+    for token in (
+        "localStorage",
+        "sessionStorage",
+        "fetch",
+        "document",
+        "window.location",
+    ):
+        if token in logica:
+            problemas.append(f"gestion-logica.js: contiene {token}")
+
+    informar("ac", not problemas, f"problemas={problemas}")
+
+
+def comprobar_textos_gestion() -> None:
+    """Comprueba textos prohibidos y la paleta de gestion.css."""
+    archivos = [
+        "docente/ajustes.html",
+        "docente/resultados.html",
+        "docente/cierre.html",
+        "css/gestion.css",
+        "js/gestion-logica.js",
+        "js/docente-ajustes.js",
+        "js/docente-resultados.js",
+        "js/docente-cierre.js",
+    ]
+    problemas = []
+    for rel in archivos:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        if "perdiste" in texto.lower():
+            problemas.append(f"{rel}: contiene perdiste")
+        if "DOCENTE_CLAVE" in texto:
+            problemas.append(f"{rel}: contiene DOCENTE_CLAVE")
+
+    css = (STATIC / "css" / "gestion.css").read_text(
+        encoding="utf-8"
+    ).lower()
+    for color in COLORES_PALETA:
+        if color not in css:
+            problemas.append(f"gestion.css: falta {color}")
+    if "@media (prefers-reduced-motion" not in css:
+        problemas.append(
+            "gestion.css: falta @media (prefers-reduced-motion"
+        )
+    if "@media print" not in css:
+        problemas.append("gestion.css: falta @media print")
+
+    informar("ad", not problemas, f"problemas={problemas}")
+
+
+def comprobar_node_gestion() -> None:
+    """Ejecuta la prueba de logica de gestion con node."""
+    node = shutil.which("node")
+    if not node:
+        informar("ae", True, "OMITIDO: node no está instalado")
+        return
+
+    proceso = subprocess.run(
+        [
+            node,
+            str(
+                RAIZ_PROYECTO
+                / "scripts"
+                / "probar_logica_gestion.js"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(RAIZ_PROYECTO),
+    )
+    salida = (proceso.stdout or "").strip()
+    errores = (proceso.stderr or "").strip()
+    if salida:
+        print(salida)
+    if errores:
+        print(errores)
+    informar(
+        "ae",
+        proceso.returncode == 0,
+        "node scripts/probar_logica_gestion.js -> código "
+        f"{proceso.returncode}",
+    )
+
+
+def comprobar_navegacion_gestion(cliente) -> None:
+    """Comprueba que los destinos de docente.js existan y respondan."""
+    texto = (STATIC / "js" / "docente.js").read_text(
+        encoding="utf-8"
+    )
+    destinos = re.findall(r'destino:\s*"([^"]+)"', texto)
+    esperados = {
+        "brigadas.html",
+        "misiones.html",
+        "pendientes.html",
+        "ajustes.html",
+        "resultados.html",
+        "cierre.html",
+    }
+    problemas = []
+    if set(destinos) != esperados:
+        problemas.append(f"destinos inesperados: {destinos}")
+    for destino in destinos:
+        ruta = STATIC / "docente" / destino
+        if not ruta.is_file():
+            problemas.append(f"{destino}: no existe")
+            continue
+        respuesta = cliente.get("/docente/" + destino)
+        if respuesta.status_code != 200:
+            problemas.append(
+                f"/docente/{destino} -> {respuesta.status_code}"
+            )
+
+    informar(
+        "af",
+        not problemas,
+        f"destinos={destinos}, problemas={problemas}",
+    )
+
+
 def probar_paginas(cliente) -> None:
     """Ejecuta las comprobaciones propias de cada pagina."""
     for nombre, url in PAGINAS:
@@ -1452,6 +1856,12 @@ def main() -> int:
     ejecutar_seguro("x", comprobar_seguridad_calificacion)
     ejecutar_seguro("y", comprobar_textos_prohibidos)
     ejecutar_seguro("z", comprobar_node_calificacion)
+    ejecutar_seguro("aa", comprobar_carga_gestion, cliente)
+    ejecutar_seguro("ab", comprobar_estructura_gestion, cliente)
+    ejecutar_seguro("ac", comprobar_seguridad_gestion)
+    ejecutar_seguro("ad", comprobar_textos_gestion)
+    ejecutar_seguro("ae", comprobar_node_gestion)
+    ejecutar_seguro("af", comprobar_navegacion_gestion, cliente)
 
     correctas = sum(1 for resultado in resultados if resultado)
     total = len(resultados)

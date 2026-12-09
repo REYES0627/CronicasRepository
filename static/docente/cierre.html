@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cierre del juego · Panel del docente</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/archivo.css">
+  <link rel="stylesheet" href="../css/mision.css">
+  <link rel="stylesheet" href="../css/pantallas.css">
+  <link rel="stylesheet" href="../css/docente.css">
+  <link rel="stylesheet" href="../css/gestion.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header class="encabezado">
+      <h1>Cierre del juego</h1>
+    </header>
+
+    <nav id="navegacion-docente" class="navegacion-docente" aria-label="Panel del docente"></nav>
+
+    <div id="avisos" class="aviso oculto" aria-live="polite"></div>
+    <div id="anuncios" class="solo-lectores" aria-live="polite"></div>
+
+    <section class="documento panel-cierre" aria-labelledby="titulo-estado">
+      <h2 id="titulo-estado">Estado del juego</h2>
+      <p id="estado-juego" class="insignia estado-juego insignia--abierta">El juego está en curso.</p>
+      <p id="conteo-cierre" class="conteo-cierre"></p>
+      <p id="advertencia-pendientes" class="advertencia-pendientes"></p>
+
+      <div class="acciones-formulario">
+        <button id="boton-juego" class="boton" type="button">Cerrar el juego</button>
+      </div>
+
+      <div id="confirmacion-cierre"></div>
+    </section>
+
+    <section aria-labelledby="titulo-antes">
+      <h2 id="titulo-antes">Antes de cerrar</h2>
+      <ol class="lista-verificacion">
+        <li><a href="pendientes.html">Califica las respuestas pendientes</a></li>
+        <li><a href="ajustes.html">Aplica los ajustes (desafío entre brigadas y aporte al archivo colectivo)</a></li>
+        <li><a href="resultados.html">Revisa los resultados</a></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="titulo-despues">
+      <h2 id="titulo-despues">Después de cerrar</h2>
+      <p>
+        Cada brigada presenta su expediente a la clase y entre todos
+        arman el archivo colectivo. Esa parte ocurre en el aula, con el
+        tablero físico, no dentro de la app. Puedes seguir calificando y
+        aplicando ajustes: el puntaje se actualiza.
+      </p>
+      <p class="enlaces-gestion">
+        <a href="../ranking.html">Ver el ranking público</a>
+      </p>
+    </section>
+
+    <div class="acciones-lista">
+      <button id="boton-actualizar" class="boton-secundario" type="button">Actualizar</button>
+    </div>
+  </main>
+
+  <script src="../js/sesion.js" defer></script>
+  <script src="../js/api.js" defer></script>
+  <script src="../js/docente-logica.js" defer></script>
+  <script src="../js/calificacion-logica.js" defer></script>
+  <script src="../js/pantallas-logica.js" defer></script>
+  <script src="../js/gestion-logica.js" defer></script>
+  <script src="../js/docente.js" defer></script>
+  <script src="../js/docente-cierre.js" defer></script>
+</body>
+</html>

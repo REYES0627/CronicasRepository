@@ -1,0 +1,306 @@
+/* Estilos de ajustes, resultados y cierre del juego. */
+
+/* Ajustes */
+
+.formulario-ajuste {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem 1rem;
+}
+
+.formulario-ajuste .campo {
+  margin-bottom: 0;
+}
+
+.formulario-ajuste input,
+.formulario-ajuste select,
+.formulario-ajuste textarea {
+  width: 100%;
+  min-height: 44px;
+}
+
+.ayuda-campo {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.cupos {
+  margin: 0.75rem 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.lista-ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-ajuste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tarjeta-ajuste__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tarjeta-ajuste__cabecera h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tarjeta-ajuste__cabecera .insignia {
+  margin: 0;
+}
+
+.tarjeta-ajuste__tipo {
+  margin: 0;
+  font-weight: 700;
+}
+
+.tarjeta-ajuste__motivo {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tarjeta-ajuste__fecha {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.ajuste {
+  padding: 0.3rem 0.7rem;
+  border: 2px solid transparent;
+}
+
+.ajuste--positivo {
+  background-color: #B99A56;
+  color: #202124;
+  font-weight: 800;
+}
+
+.ajuste--negativo {
+  background-color: #8C3030;
+  color: #E8D9B5;
+  font-weight: 800;
+}
+
+.ajuste--neutro {
+  background-color: #76543B;
+  color: #E8D9B5;
+  font-weight: 800;
+}
+
+.enlaces-gestion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 1.25rem 0;
+}
+
+/* Resultados */
+
+.rejilla-niveles {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.caja-nivel {
+  padding: 1rem;
+  border: 2px solid var(--marron);
+  border-radius: 6px;
+  background-color: var(--carbon-claro);
+  color: var(--pergamino);
+  text-align: center;
+}
+
+.caja-nivel__numero {
+  display: block;
+  color: var(--oro);
+  font-family: var(--fuente-titulos);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.caja-nivel__etiqueta {
+  display: block;
+  margin-top: 0.35rem;
+  font-weight: 700;
+}
+
+.acciones-resultados {
+  margin: 1rem 0;
+}
+
+.tabla-resultados .celda-numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabla-resultados .celda-total {
+  font-weight: 800;
+}
+
+.tabla-resultados .celda-codigo {
+  font-family: "Courier New", Courier, monospace;
+}
+
+/* Cierre del juego */
+
+.panel-cierre {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 2px solid var(--marron);
+}
+
+.estado-juego {
+  display: inline-block;
+  width: fit-content;
+  margin: 0;
+  padding: 0.45rem 1rem;
+  font-size: 1.05rem;
+}
+
+.conteo-cierre {
+  margin: 0;
+}
+
+.advertencia-pendientes {
+  margin: 0;
+  color: var(--rojo);
+  font-weight: 700;
+}
+
+.lista-verificacion {
+  margin: 0.5rem 0 1.25rem;
+  padding-left: 1.4rem;
+}
+
+.lista-verificacion li {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.lista-verificacion a {
+  padding: 0.35rem 0;
+  font-weight: 700;
+}
+
+@media (min-width: 720px) {
+  .formulario-ajuste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rejilla-niveles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .estado-juego {
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+@media print {
+  body.pagina-resultados .navegacion-docente,
+  body.pagina-resultados #avisos,
+  body.pagina-resultados #anuncios,
+  body.pagina-resultados .acciones-lista,
+  body.pagina-resultados .nota-actualizacion,
+  body.pagina-resultados .enlaces-resultados,
+  body.pagina-resultados form,
+  body.pagina-resultados button {
+    display: none !important;
+  }
+
+  body.pagina-resultados {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  body.pagina-resultados .contenedor {
+    max-width: none;
+    padding: 0;
+  }
+
+  body.pagina-resultados .encabezado {
+    display: block !important;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid #808080 !important;
+  }
+
+  body.pagina-resultados .rejilla-niveles {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+  }
+
+  body.pagina-resultados .caja-nivel {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border-color: #808080 !important;
+    break-inside: avoid;
+  }
+
+  body.pagina-resultados .caja-nivel__numero {
+    color: #000000 !important;
+  }
+
+  body.pagina-resultados .tabla-contenedor {
+    overflow: visible !important;
+  }
+
+  body.pagina-resultados .tabla-ranking {
+    width: 100% !important;
+    border: 2px solid #000000 !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  body.pagina-resultados .tabla-ranking th {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border-bottom: 1px solid #808080 !important;
+  }
+
+  body.pagina-resultados .tabla-ranking td {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border-bottom: 1px solid #CCCCCC !important;
+  }
+
+  body.pagina-resultados .tabla-ranking tr {
+    break-inside: avoid;
+  }
+
+  body.pagina-resultados .insignia,
+  body.pagina-resultados .chip-avance {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border-color: #808080 !important;
+  }
+
+  body.pagina-resultados .nota-nivel {
+    color: #000000 !important;
+  }
+}

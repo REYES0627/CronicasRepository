@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Resultados · Panel del docente</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/archivo.css">
+  <link rel="stylesheet" href="../css/mision.css">
+  <link rel="stylesheet" href="../css/pantallas.css">
+  <link rel="stylesheet" href="../css/docente.css">
+  <link rel="stylesheet" href="../css/gestion.css">
+</head>
+<body class="pagina-resultados">
+  <main class="contenedor">
+    <header class="encabezado">
+      <h1>Resultados</h1>
+    </header>
+
+    <nav id="navegacion-docente" class="navegacion-docente" aria-label="Panel del docente"></nav>
+
+    <div id="avisos" class="aviso oculto" aria-live="polite"></div>
+    <div id="anuncios" class="solo-lectores" aria-live="polite"></div>
+
+    <p class="nota-actualizacion">
+      Esta pantalla se actualiza al cargar y con el botón «Actualizar».
+    </p>
+
+    <p id="estado-juego-resultados"></p>
+
+    <div id="conteo-niveles" class="rejilla-niveles">
+      <div class="caja-nivel">
+        <span id="conteo-solido" class="caja-nivel__numero">0</span>
+        <span class="caja-nivel__etiqueta">Sólidos</span>
+      </div>
+      <div class="caja-nivel">
+        <span id="conteo-consolidacion" class="caja-nivel__numero">0</span>
+        <span class="caja-nivel__etiqueta">En consolidación</span>
+      </div>
+      <div class="caja-nivel">
+        <span id="conteo-reforzar" class="caja-nivel__numero">0</span>
+        <span class="caja-nivel__etiqueta">Por reforzar</span>
+      </div>
+    </div>
+
+    <div class="acciones-lista acciones-resultados">
+      <button id="boton-actualizar" class="boton-secundario" type="button">Actualizar</button>
+      <button id="boton-imprimir" class="boton-secundario" type="button">Imprimir resultados</button>
+    </div>
+
+    <div class="tabla-contenedor" role="region" aria-label="Resultados de las brigadas" tabindex="0">
+      <table class="tabla-ranking tabla-resultados">
+        <caption class="solo-lectores">Puntaje, nivel y avance de cada brigada</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pos.</th>
+            <th scope="col">Brigada</th>
+            <th scope="col">Código</th>
+            <th scope="col">Base</th>
+            <th scope="col">Ajustes</th>
+            <th scope="col">Total</th>
+            <th scope="col">Nivel</th>
+            <th scope="col">Misión 4</th>
+            <th scope="col">Avance por misión</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpo-resultados"></tbody>
+      </table>
+    </div>
+
+    <p id="estado-resultados">Cargando los resultados…</p>
+
+    <p class="nota-nivel">
+      El nivel describe la calidad del expediente y no sustituye la
+      evaluación del docente.
+    </p>
+
+    <p class="enlaces-gestion enlaces-resultados">
+      <a href="ajustes.html">Aplicar ajustes</a>
+      ·
+      <a href="cierre.html">Ir al cierre del juego</a>
+    </p>
+  </main>
+
+  <script src="../js/sesion.js" defer></script>
+  <script src="../js/api.js" defer></script>
+  <script src="../js/docente-logica.js" defer></script>
+  <script src="../js/calificacion-logica.js" defer></script>
+  <script src="../js/pantallas-logica.js" defer></script>
+  <script src="../js/gestion-logica.js" defer></script>
+  <script src="../js/docente.js" defer></script>
+  <script src="../js/docente-resultados.js" defer></script>
+</body>
+</html>

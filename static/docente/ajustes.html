@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Ajustes · Panel del docente</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/archivo.css">
+  <link rel="stylesheet" href="../css/mision.css">
+  <link rel="stylesheet" href="../css/pantallas.css">
+  <link rel="stylesheet" href="../css/docente.css">
+  <link rel="stylesheet" href="../css/gestion.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header class="encabezado">
+      <h1>Ajustes</h1>
+    </header>
+
+    <nav id="navegacion-docente" class="navegacion-docente" aria-label="Panel del docente"></nav>
+
+    <div id="avisos" class="aviso oculto" aria-live="polite"></div>
+    <div id="anuncios" class="solo-lectores" aria-live="polite"></div>
+
+    <p>
+      Suma o resta puntos a una brigada, con su motivo. Los bonos del
+      proyecto (desafío entre brigadas y aporte al archivo colectivo)
+      se aplican aquí.
+    </p>
+    <p id="tope-total"></p>
+
+    <section aria-labelledby="titulo-registrar">
+      <h2 id="titulo-registrar">Registrar ajuste</h2>
+      <form id="formulario-ajuste" novalidate>
+        <div class="formulario-ajuste">
+          <div class="campo">
+            <label for="ajuste-brigada">Brigada</label>
+            <select id="ajuste-brigada">
+              <option value="">Elige una brigada</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="ajuste-tipo">Tipo de ajuste</label>
+            <select id="ajuste-tipo">
+              <option value="">Elige el tipo</option>
+              <option value="desafio">Desafío entre brigadas bien sustentado</option>
+              <option value="archivo">Aporte al archivo colectivo</option>
+              <option value="otro">Otro ajuste</option>
+            </select>
+            <p id="ayuda-tipo" class="ayuda-campo"></p>
+          </div>
+
+          <div class="campo">
+            <label for="ajuste-puntos">Puntos</label>
+            <input id="ajuste-puntos" type="number" min="-30" max="30" step="1" inputmode="numeric">
+          </div>
+
+          <div class="campo">
+            <label for="ajuste-motivo">Motivo</label>
+            <textarea id="ajuste-motivo" maxlength="300"></textarea>
+            <p id="contador-motivo" class="contador">0 / 300</p>
+          </div>
+        </div>
+
+        <p id="cupos-bonos" class="cupos" aria-live="polite"></p>
+
+        <div class="acciones-formulario">
+          <button id="boton-registrar" class="boton" type="submit">Registrar ajuste</button>
+        </div>
+
+        <div id="aviso-ajuste" class="aviso aviso-error oculto" role="alert"></div>
+      </form>
+    </section>
+
+    <section aria-labelledby="titulo-ajustes">
+      <div class="barra-seccion">
+        <h2 id="titulo-ajustes">Ajustes registrados</h2>
+        <div class="acciones-lista">
+          <div class="campo">
+            <label for="filtro-ajustes">Ver ajustes de</label>
+            <select id="filtro-ajustes">
+              <option value="">Todas las brigadas</option>
+            </select>
+          </div>
+          <button id="boton-actualizar" class="boton-secundario" type="button">Actualizar</button>
+        </div>
+      </div>
+
+      <p id="estado-ajustes">Cargando ajustes…</p>
+      <ul id="lista-ajustes" class="lista-ajustes"></ul>
+    </section>
+
+    <p class="enlaces-gestion">
+      <a href="resultados.html">Ver resultados</a>
+    </p>
+  </main>
+
+  <script src="../js/sesion.js" defer></script>
+  <script src="../js/api.js" defer></script>
+  <script src="../js/docente-logica.js" defer></script>
+  <script src="../js/calificacion-logica.js" defer></script>
+  <script src="../js/pantallas-logica.js" defer></script>
+  <script src="../js/gestion-logica.js" defer></script>
+  <script src="../js/docente.js" defer></script>
+  <script src="../js/docente-ajustes.js" defer></script>
+</body>
+</html>
