@@ -1,6 +1,7 @@
 """Rutas del docente para gestionar brigadas e integrantes."""
 
 import secrets
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -13,6 +14,7 @@ from app.database import (
 from app.schemas import (
     AjusteEntrada,
     AjusteSalida,
+    BrigadaActivaEntrada,
     BrigadaDetalleDocente,
     BrigadaEntrada,
     BrigadaSalida,
@@ -32,6 +34,8 @@ from app.schemas import (
     PendienteSalida,
     PendientesSalida,
     RespuestaDocenteDetalle,
+    RespuestaListadoItem,
+    RespuestasListadoSalida,
     ResultadoBrigada,
     ResultadosSalida,
     RetoDetalleDocente,
@@ -39,6 +43,12 @@ from app.schemas import (
 )
 from app.seguridad import requerir_docente
 from app.services.calificacion import validar_calificacion
+from app.services.listado import (
+    marcar_y_filtrar,
+    ordenar_listado,
+    paginar,
+    ultimas_versiones,
+)
 
 router = APIRouter(tags=["Docente"])
 
@@ -1063,3 +1073,349 @@ def resultados_docente(_: None = Depends(requerir_docente)):
         conteo_niveles=ConteoNiveles(**conteo),
         brigadas=resultados,
     )
+
+
+@router.get(
+    "/api/docente/respuestas",
+    response_model=RespuestasListadoSalida,
+)
+def listar_respuestas_docente(
+    mision: int | None = Query(default=None, ge=1, le=4),
+    brigada_id: UUID | None = Query(default=None),
+    estado: Literal[
+        "pendiente", "calificada", "por_corregir"
+    ]
+    | None = Query(default=None),
+    solo_ultimas: bool = Query(default=True),
+    limite: int = Query(default=50, ge=1, le=100),
+    desplazamiento: int = Query(default=0, ge=0),
+    _: None = Depends(requerir_docente),
+):
+    """Lista todas las respuestas con filtros y paginacion."""
+    try:
+        cliente = get_db()
+
+        retos = []
+        if mision is not None:
+            misiones_filtro = (
+                cliente.table("misiones")
+                .select("id")
+                .eq("numero", mision)
+                .limit(1)
+                .execute()
+                .data
+                or []
+            )
+            if misiones_filtro:
+                retos = (
+                    cliente.table("retos")
+                    .select(
+                        "id, mision_id, orden, enunciado, "
+                        "tipo_respuesta"
+                    )
+                    .eq("mision_id", misiones_filtro[0]["id"])
+                    .execute()
+                    .data
+                    or []
+                )
+        else:
+            retos = (
+                cliente.table("retos")
+                .select(
+                    "id, mision_id, orden, enunciado, "
+                    "tipo_respuesta"
+                )
+                .execute()
+                .data
+                or []
+            )
+
+        misiones = (
+            cliente.table("misiones")
+            .select("id, numero")
+            .execute()
+            .data
+            or []
+        )
+        criterios = (
+            cliente.table("criterios")
+            .select("reto_id, puntos_max")
+            .execute()
+            .data
+            or []
+        )
+
+        ids_retos = [reto["id"] for reto in retos]
+        respuestas: list[dict] = []
+        if mision is None or ids_retos:
+            inicio = 0
+            tamano = 1000
+            while True:
+                consulta = (
+                    cliente.table("respuestas")
+                    .select(
+                        "id, brigada_id, reto_id, version, "
+                        "estado, creada_en"
+                    )
+                    .order("id")
+                )
+                if brigada_id is not None:
+                    consulta = consulta.eq(
+                        "brigada_id", str(brigada_id)
+                    )
+                if mision is not None:
+                    consulta = consulta.in_(
+                        "reto_id", ids_retos
+                    )
+                bloque = (
+                    consulta.range(inicio, inicio + tamano - 1)
+                    .execute()
+                    .data
+                    or []
+                )
+                respuestas.extend(bloque)
+                if len(bloque) < tamano:
+                    break
+                inicio += tamano
+
+        ultimas = ultimas_versiones(respuestas)
+        filtradas = marcar_y_filtrar(
+            respuestas, ultimas, estado, solo_ultimas
+        )
+        ordenadas = ordenar_listado(filtradas)
+        pagina, total = paginar(
+            ordenadas, limite, desplazamiento
+        )
+
+        brigadas: list[dict] = []
+        calificaciones: list[dict] = []
+        if pagina:
+            ids_pagina = [fila["id"] for fila in pagina]
+            ids_brigadas = list(
+                {fila["brigada_id"] for fila in pagina}
+            )
+            brigadas = (
+                cliente.table("brigadas")
+                .select("id, nombre")
+                .in_("id", ids_brigadas)
+                .execute()
+                .data
+                or []
+            )
+            calificaciones = (
+                cliente.table("calificaciones")
+                .select("respuesta_id, puntos")
+                .in_("respuesta_id", ids_pagina)
+                .execute()
+                .data
+                or []
+            )
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    retos_por_id = {
+        str(reto["id"]): reto for reto in retos
+    }
+    misiones_por_id = {
+        str(mision_fila["id"]): int(mision_fila["numero"])
+        for mision_fila in misiones
+    }
+    brigadas_por_id = {
+        str(brigada["id"]): brigada["nombre"]
+        for brigada in brigadas
+    }
+
+    puntos_max_por_reto: dict[str, int] = {}
+    for criterio in criterios:
+        identificador_reto = str(criterio["reto_id"])
+        puntos_max_por_reto[identificador_reto] = (
+            puntos_max_por_reto.get(identificador_reto, 0)
+            + int(criterio.get("puntos_max") or 0)
+        )
+
+    puntos_por_respuesta: dict[str, int] = {}
+    for calificacion in calificaciones:
+        identificador_respuesta = str(
+            calificacion["respuesta_id"]
+        )
+        puntos_por_respuesta[identificador_respuesta] = (
+            puntos_por_respuesta.get(identificador_respuesta, 0)
+            + int(calificacion.get("puntos") or 0)
+        )
+
+    items = []
+    for fila in pagina:
+        reto = retos_por_id.get(str(fila["reto_id"]))
+        if reto is None:
+            continue
+        identificador = str(fila["id"])
+        items.append(
+            RespuestaListadoItem(
+                respuesta_id=fila["id"],
+                brigada_id=fila["brigada_id"],
+                brigada=brigadas_por_id.get(
+                    str(fila["brigada_id"]), ""
+                ),
+                mision=misiones_por_id.get(
+                    str(reto["mision_id"]), 0
+                ),
+                reto_id=fila["reto_id"],
+                reto_orden=int(reto["orden"]),
+                enunciado=reto["enunciado"],
+                tipo_respuesta=reto["tipo_respuesta"],
+                version=int(fila["version"]),
+                estado=fila["estado"],
+                creada_en=fila["creada_en"],
+                es_ultima_version=bool(
+                    fila["es_ultima_version"]
+                ),
+                puntos=puntos_por_respuesta.get(identificador),
+                puntos_max=puntos_max_por_reto.get(
+                    str(fila["reto_id"]), 0
+                ),
+            )
+        )
+
+    return RespuestasListadoSalida(
+        total=total,
+        limite=limite,
+        desplazamiento=desplazamiento,
+        respuestas=items,
+    )
+
+
+@router.patch(
+    "/api/docente/brigadas/{brigada_id}",
+    response_model=BrigadaSalida,
+)
+def actualizar_brigada_activa(
+    brigada_id: UUID,
+    datos: BrigadaActivaEntrada,
+    _: None = Depends(requerir_docente),
+):
+    """Desactiva o reactiva una brigada existente."""
+    identificador = str(brigada_id)
+    try:
+        cliente = get_db()
+        existentes = (
+            cliente.table("brigadas")
+            .select("id")
+            .eq("id", identificador)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if not existentes:
+            raise HTTPException(
+                status_code=404, detail="La brigada no existe"
+            )
+
+        cliente.table("brigadas").update(
+            {"activa": datos.activa}
+        ).eq("id", identificador).execute()
+
+        filas = (
+            cliente.table("brigadas")
+            .select(
+                "id, nombre, codigo, activa, creada_en"
+            )
+            .eq("id", identificador)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if not filas:
+            raise HTTPException(
+                status_code=404, detail="La brigada no existe"
+            )
+
+        integrantes = (
+            cliente.table("integrantes")
+            .select("id, brigada_id, nombre, rol")
+            .eq("brigada_id", identificador)
+            .order("creado_en")
+            .execute()
+            .data
+            or []
+        )
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    return construir_brigada(filas[0], integrantes)
+
+
+@router.delete(
+    "/api/docente/brigadas/{brigada_id}", status_code=204
+)
+def eliminar_brigada(
+    brigada_id: UUID,
+    _: None = Depends(requerir_docente),
+):
+    """Borra una brigada solo si no tiene respuestas ni ajustes."""
+    identificador = str(brigada_id)
+    try:
+        cliente = get_db()
+        existentes = (
+            cliente.table("brigadas")
+            .select("id")
+            .eq("id", identificador)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if not existentes:
+            raise HTTPException(
+                status_code=404, detail="La brigada no existe"
+            )
+
+        respuestas = (
+            cliente.table("respuestas")
+            .select("id")
+            .eq("brigada_id", identificador)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        ajustes = (
+            cliente.table("ajustes")
+            .select("id")
+            .eq("brigada_id", identificador)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if respuestas or ajustes:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "No se puede borrar una brigada que ya tiene "
+                    "respuestas o ajustes. Desactívala para sacarla "
+                    "del juego."
+                ),
+            )
+
+        eliminadas = (
+            cliente.table("brigadas")
+            .delete()
+            .eq("id", identificador)
+            .execute()
+            .data
+            or []
+        )
+        if not eliminadas:
+            raise HTTPException(
+                status_code=404, detail="La brigada no existe"
+            )
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise traducir_error_base(error) from error
+
+    return Response(status_code=204)

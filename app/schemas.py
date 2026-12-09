@@ -509,3 +509,40 @@ class ResultadosSalida(BaseModel):
     juego_cerrado: bool
     conteo_niveles: ConteoNiveles
     brigadas: list[ResultadoBrigada] = Field(default_factory=list)
+
+
+class RespuestaListadoItem(BaseModel):
+    """Fila del listado completo de respuestas para el docente."""
+
+    respuesta_id: UUID
+    brigada_id: UUID
+    brigada: str
+    mision: int
+    reto_id: UUID
+    reto_orden: int
+    enunciado: str
+    tipo_respuesta: Literal["texto", "orden", "lugar"]
+    version: int
+    estado: Literal["pendiente", "calificada", "por_corregir"]
+    creada_en: datetime
+    es_ultima_version: bool
+    puntos: int | None = None
+    puntos_max: int
+
+
+class RespuestasListadoSalida(BaseModel):
+    """Listado paginado de respuestas para el docente."""
+
+    total: int
+    limite: int
+    desplazamiento: int
+    respuestas: list[RespuestaListadoItem] = Field(
+        default_factory=list
+    )
+
+
+class BrigadaActivaEntrada(BaseModel):
+    """Cuerpo para desactivar o reactivar una brigada."""
+
+    activa: bool
+
