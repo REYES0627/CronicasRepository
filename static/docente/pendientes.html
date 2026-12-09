@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Por calificar · Panel del docente</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/archivo.css">
+  <link rel="stylesheet" href="../css/docente.css">
+  <link rel="stylesheet" href="../css/calificar.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header class="encabezado">
+      <h1>Por calificar</h1>
+    </header>
+
+    <nav id="navegacion-docente" class="navegacion-docente" aria-label="Panel del docente"></nav>
+
+    <p class="nota-actualizacion">
+      Esta pantalla se actualiza sola cada 5 segundos
+    </p>
+
+    <div id="avisos" class="aviso oculto" aria-live="polite"></div>
+    <div id="anuncios" class="solo-lectores" aria-live="polite"></div>
+
+    <div class="filtros-bandeja">
+      <div class="campo">
+        <label for="filtro-mision">Misión</label>
+        <select id="filtro-mision">
+          <option value="">Todas</option>
+          <option value="1">Misión 1</option>
+          <option value="2">Misión 2</option>
+          <option value="3">Misión 3</option>
+          <option value="4">Misión 4</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="filtro-brigada">Brigada</label>
+        <select id="filtro-brigada">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <button id="boton-actualizar" class="boton-secundario" type="button">Actualizar</button>
+    </div>
+
+    <p id="resumen-pendientes" class="resumen-pendientes"></p>
+
+    <p id="estado-pendientes">Cargando la bandeja…</p>
+
+    <ul id="lista-pendientes" class="lista-pendientes"></ul>
+  </main>
+
+  <script src="../js/sesion.js" defer></script>
+  <script src="../js/api.js" defer></script>
+  <script src="../js/docente-logica.js" defer></script>
+  <script src="../js/calificacion-logica.js" defer></script>
+  <script src="../js/docente.js" defer></script>
+  <script src="../js/docente-pendientes.js" defer></script>
+</body>
+</html>

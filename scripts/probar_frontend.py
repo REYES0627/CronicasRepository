@@ -36,6 +36,8 @@ PAGINAS = [
     ("docente/login.html", "/docente/login.html"),
     ("docente/brigadas.html", "/docente/brigadas.html"),
     ("docente/misiones.html", "/docente/misiones.html"),
+    ("docente/pendientes.html", "/docente/pendientes.html"),
+    ("docente/calificar.html", "/docente/calificar.html"),
 ]
 
 JS_ETAPA = [
@@ -53,6 +55,9 @@ JS_ETAPA = [
     "js/docente-login.js",
     "js/docente-brigadas.js",
     "js/docente-misiones.js",
+    "js/calificacion-logica.js",
+    "js/docente-pendientes.js",
+    "js/docente-calificar.js",
 ]
 
 CSS_ETAPA = ["css/base.css", "css/archivo.css"]
@@ -63,6 +68,7 @@ ARCHIVOS_ETAPA = [
     "static/css/mision.css",
     "static/css/pantallas.css",
     "static/css/docente.css",
+    "static/css/calificar.css",
     "static/img/sombra.svg",
     "static/img/sello-404.svg",
     "static/img/sello-restaurado.svg",
@@ -80,6 +86,9 @@ ARCHIVOS_ETAPA = [
     "static/js/docente-login.js",
     "static/js/docente-brigadas.js",
     "static/js/docente-misiones.js",
+    "static/js/calificacion-logica.js",
+    "static/js/docente-pendientes.js",
+    "static/js/docente-calificar.js",
     "static/index.html",
     "static/misiones.html",
     "static/mision.html",
@@ -88,16 +97,17 @@ ARCHIVOS_ETAPA = [
     "static/docente/login.html",
     "static/docente/brigadas.html",
     "static/docente/misiones.html",
+    "static/docente/pendientes.html",
+    "static/docente/calificar.html",
     "scripts/probar_frontend.py",
     "scripts/probar_logica_mision.js",
     "scripts/probar_logica_pantallas.js",
     "scripts/probar_logica_docente.js",
+    "scripts/probar_logica_calificacion.js",
     "AGENTS.md",
 ]
 
 ARCHIVOS_VACIOS = [
-    "static/docente/pendientes.html",
-    "static/docente/calificar.html",
     "static/docente/ajustes.html",
     "static/docente/resultados.html",
     "static/docente/cierre.html",
@@ -329,11 +339,14 @@ def comprobar_contenido() -> None:
         "docente/login.html",
         "docente/brigadas.html",
         "docente/misiones.html",
+        "docente/pendientes.html",
+        "docente/calificar.html",
         "css/base.css",
         "css/archivo.css",
         "css/mision.css",
         "css/pantallas.css",
         "css/docente.css",
+        "css/calificar.css",
     ]:
         texto = (STATIC / rel).read_text(encoding="utf-8")
         if "perdiste" in texto.lower():
@@ -1112,6 +1125,293 @@ def comprobar_node_docente() -> None:
     )
 
 
+def comprobar_carga_calificacion(cliente) -> None:
+    """Comprueba hojas, scripts y noindex de pendientes y calificar."""
+    pendientes_respuesta, pendientes_html = analizar_pagina(
+        cliente, "/docente/pendientes.html"
+    )
+    calificar_respuesta, calificar_html = analizar_pagina(
+        cliente, "/docente/calificar.html"
+    )
+
+    hojas_pendientes = [
+        "../css/base.css",
+        "../css/archivo.css",
+        "../css/docente.css",
+        "../css/calificar.css",
+    ]
+    hojas_calificar = [
+        "../css/base.css",
+        "../css/archivo.css",
+        "../css/mision.css",
+        "../css/docente.css",
+        "../css/calificar.css",
+    ]
+    scripts_base = [
+        "../js/sesion.js",
+        "../js/api.js",
+        "../js/docente-logica.js",
+        "../js/calificacion-logica.js",
+        "../js/docente.js",
+    ]
+    scripts_pendientes = scripts_base + [
+        "../js/docente-pendientes.js"
+    ]
+    scripts_calificar = scripts_base + [
+        "../js/docente-calificar.js"
+    ]
+
+    def hojas(analizador):
+        return [hoja.strip() for hoja in analizador.hojas]
+
+    def scripts(analizador):
+        return [
+            script["src"].strip() for script in analizador.scripts
+        ]
+
+    def defer(analizador):
+        return all(
+            script["defer"] for script in analizador.scripts
+        )
+
+    def noindex(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<meta\b[^>]*name="robots"[^>]*content="noindex"',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+            or re.search(
+                r'<meta\b[^>]*content="noindex"[^>]*name="robots"',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    css = cliente.get("/css/calificar.css")
+    correcto = (
+        pendientes_respuesta.status_code == 200
+        and calificar_respuesta.status_code == 200
+        and hojas(pendientes_html) == hojas_pendientes
+        and hojas(calificar_html) == hojas_calificar
+        and scripts(pendientes_html) == scripts_pendientes
+        and scripts(calificar_html) == scripts_calificar
+        and bool(pendientes_html.scripts)
+        and bool(calificar_html.scripts)
+        and defer(pendientes_html)
+        and defer(calificar_html)
+        and noindex(pendientes_respuesta.text)
+        and noindex(calificar_respuesta.text)
+        and css.status_code == 200
+    )
+    informar(
+        "v",
+        correcto,
+        f"hojas_pendientes={hojas(pendientes_html)},"
+        f" hojas_calificar={hojas(calificar_html)},"
+        f" scripts_pendientes={scripts(pendientes_html)},"
+        f" scripts_calificar={scripts(calificar_html)},"
+        f" defer=({defer(pendientes_html)},"
+        f"{defer(calificar_html)}),"
+        f" GET /css/calificar.css -> {css.status_code}",
+    )
+
+
+def comprobar_estructura_calificacion(cliente) -> None:
+    """Comprueba navegacion, anuncios, filtros y main de calificar."""
+    pendientes = cliente.get("/docente/pendientes.html").text
+    calificar = cliente.get("/docente/calificar.html").text
+
+    def nav_ok(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<nav\b(?=[^>]*id="navegacion-docente")'
+                r'(?=[^>]*aria-label="Panel del docente")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    def anuncios_ok(contenido: str) -> bool:
+        return (
+            re.search(
+                r'<[a-z]+\b(?=[^>]*id="anuncios")'
+                r'(?=[^>]*aria-live="polite")[^>]*>',
+                contenido,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    def tiene_id(contenido: str, id_elemento: str) -> bool:
+        return (
+            re.search(
+                r'\bid="' + re.escape(id_elemento) + r'"',
+                contenido,
+            )
+            is not None
+        )
+
+    opciones_mision = (
+        '<option value="">Todas</option>' in pendientes
+        and all(
+            f'<option value="{numero}">Misión {numero}</option>'
+            in pendientes
+            for numero in range(1, 5)
+        )
+    )
+    main_ok = (
+        re.search(
+            r'<main\b(?=[^>]*id="contenido")'
+            r'(?=[^>]*tabindex="-1")[^>]*>',
+            calificar,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+
+    correcto = (
+        nav_ok(pendientes)
+        and nav_ok(calificar)
+        and anuncios_ok(pendientes)
+        and anuncios_ok(calificar)
+        and tiene_id(pendientes, "avisos")
+        and tiene_id(pendientes, "filtro-mision")
+        and tiene_id(pendientes, "filtro-brigada")
+        and tiene_id(pendientes, "lista-pendientes")
+        and tiene_id(pendientes, "resumen-pendientes")
+        and opciones_mision
+        and tiene_id(calificar, "avisos")
+        and main_ok
+    )
+    informar(
+        "w",
+        correcto,
+        f"nav=({nav_ok(pendientes)},{nav_ok(calificar)}),"
+        f" anuncios=({anuncios_ok(pendientes)},"
+        f"{anuncios_ok(calificar)}),"
+        f" opciones_mision={opciones_mision},"
+        f" main={main_ok}",
+    )
+
+
+def comprobar_seguridad_calificacion() -> None:
+    """Comprueba el contrato y la seguridad de los tres JS nuevos."""
+    archivos = [
+        "js/calificacion-logica.js",
+        "js/docente-pendientes.js",
+        "js/docente-calificar.js",
+    ]
+    textos = {}
+    problemas = []
+    for rel in archivos:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        textos[rel] = texto
+        for token in (
+            "localStorage",
+            "sessionStorage",
+            "console.log",
+            "innerHTML",
+            "setInterval",
+        ):
+            if token in texto:
+                problemas.append(f"{rel}: contiene {token}")
+        if "Cronicas.api.llamar" in texto:
+            problemas.append(f"{rel}: usa Cronicas.api.llamar")
+
+    pendientes = textos["js/docente-pendientes.js"]
+    for token in (
+        "/api/docente/pendientes",
+        "iniciarSondeo",
+        "calificar.html?id=",
+        "construirConsulta",
+        "Cronicas.docente.llamar",
+    ):
+        if token not in pendientes:
+            problemas.append(
+                f"docente-pendientes.js: falta {token}"
+            )
+
+    calificar = textos["js/docente-calificar.js"]
+    for token in (
+        "/api/docente/respuestas/",
+        "/calificacion",
+        "PUT",
+        "por_corregir",
+        "pendientes.html",
+        "Cronicas.docente.llamar",
+    ):
+        if token not in calificar:
+            problemas.append(
+                f"docente-calificar.js: falta {token}"
+            )
+    if "iniciarSondeo" in calificar:
+        problemas.append(
+            "docente-calificar.js: contiene iniciarSondeo"
+        )
+
+    informar("x", not problemas, f"problemas={problemas}")
+
+
+def comprobar_textos_prohibidos() -> None:
+    """Comprueba textos prohibidos en HTML, CSS y JS nuevos."""
+    archivos = [
+        "docente/pendientes.html",
+        "docente/calificar.html",
+        "css/calificar.css",
+        "js/calificacion-logica.js",
+        "js/docente-pendientes.js",
+        "js/docente-calificar.js",
+    ]
+    problemas = []
+    for rel in archivos:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        if "perdiste" in texto.lower():
+            problemas.append(f"{rel}: contiene perdiste")
+        if "DOCENTE_CLAVE" in texto:
+            problemas.append(f"{rel}: contiene DOCENTE_CLAVE")
+    informar("y", not problemas, f"problemas={problemas}")
+
+
+def comprobar_node_calificacion() -> None:
+    """Ejecuta la prueba de logica de calificacion con node."""
+    node = shutil.which("node")
+    if not node:
+        informar("z", True, "OMITIDO: node no está instalado")
+        return
+
+    proceso = subprocess.run(
+        [
+            node,
+            str(
+                RAIZ_PROYECTO
+                / "scripts"
+                / "probar_logica_calificacion.js"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(RAIZ_PROYECTO),
+    )
+    salida = (proceso.stdout or "").strip()
+    errores = (proceso.stderr or "").strip()
+    if salida:
+        print(salida)
+    if errores:
+        print(errores)
+    informar(
+        "z",
+        proceso.returncode == 0,
+        "node scripts/probar_logica_calificacion.js -> código "
+        f"{proceso.returncode}",
+    )
+
+
 def probar_paginas(cliente) -> None:
     """Ejecuta las comprobaciones propias de cada pagina."""
     for nombre, url in PAGINAS:
@@ -1147,6 +1447,11 @@ def main() -> int:
     ejecutar_seguro("s", comprobar_seguridad_clave)
     ejecutar_seguro("t", comprobar_rutas_docente)
     ejecutar_seguro("u", comprobar_node_docente)
+    ejecutar_seguro("v", comprobar_carga_calificacion, cliente)
+    ejecutar_seguro("w", comprobar_estructura_calificacion, cliente)
+    ejecutar_seguro("x", comprobar_seguridad_calificacion)
+    ejecutar_seguro("y", comprobar_textos_prohibidos)
+    ejecutar_seguro("z", comprobar_node_calificacion)
 
     correctas = sum(1 for resultado in resultados if resultado)
     total = len(resultados)

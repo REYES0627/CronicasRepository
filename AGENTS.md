@@ -26,7 +26,7 @@ Aplicación web para aulas: brigadas de estudiantes resuelven 4 misiones sobre l
 - Un solo proyecto: FastAPI sirve la API (/api/...) y las páginas de static/. Es el ÚNICO que habla con Supabase, con la clave de servicio. El navegador nunca recibe esa clave.
 - app/main.py: crea la app, incluye los 5 routers y monta StaticFiles en "/" AL FINAL (si no, tapa las rutas /api).
 - app/config.py (Settings con lru_cache), app/database.py (get_db), app/seguridad.py (dependencias), app/schemas.py (Pydantic), app/routers/{brigadas,misiones,respuestas,docente,ranking}.py (sin prefix; la ruta completa va en cada endpoint; ranking.py atiende también GET /api/final), app/services/puntaje.py (validar_contenido, autocorregir y es_autocorregible, funciones puras), app/services/misiones.py (mezclar_estable y calcular_estado_mision, funciones puras), app/services/calificacion.py (validar_calificacion, función pura), app/services/final.py (textos_nivel, mision_a_reforzar, MENSAJE_CIERRE y NOTA_NIVEL; funciones puras), scripts/ (verificaciones), static/ (páginas, css, js, img).
-- Frontend ya construido: static/index.html, misiones.html, mision.html, ranking.html, final.html, static/docente/login.html, brigadas.html, misiones.html, css/base.css, css/archivo.css, css/mision.css, css/pantallas.css, css/docente.css, js/api.js (Cronicas.api), js/sesion.js (Cronicas.sesion), js/ingreso.js, js/misiones.js, js/mision.js, js/mision-logica.js (Cronicas.logica: validaciones y utilidades puras), js/ranking.js, js/final.js, js/pantallas-logica.js (Cronicas.pantallas: textos y utilidades puras de ranking y pantalla final), js/docente.js (Cronicas.docente: clave en sessionStorage, requerir, llamar con manejo de 401, navegación), js/docente-logica.js (Cronicas.docenteLogica: validaciones y textos puros), js/docente-login.js, js/docente-brigadas.js, js/docente-misiones.js, img/sombra.svg, img/sello-404.svg, img/sello-restaurado.svg. scripts/probar_frontend.py revisa el frontend sin navegador y ejecuta scripts/probar_logica_mision.js, scripts/probar_logica_pantallas.js y scripts/probar_logica_docente.js con node.
+- Frontend ya construido: static/index.html, misiones.html, mision.html, ranking.html, final.html, static/docente/login.html, brigadas.html, misiones.html, pendientes.html, calificar.html, css/base.css, css/archivo.css, css/mision.css, css/pantallas.css, css/docente.css, css/calificar.css, js/api.js (Cronicas.api), js/sesion.js (Cronicas.sesion), js/ingreso.js, js/misiones.js, js/mision.js, js/mision-logica.js (Cronicas.logica: validaciones y utilidades puras), js/ranking.js, js/final.js, js/pantallas-logica.js (Cronicas.pantallas: textos y utilidades puras de ranking y pantalla final), js/docente.js (Cronicas.docente: clave en sessionStorage, requerir, llamar con manejo de 401, navegación), js/docente-logica.js (Cronicas.docenteLogica: validaciones y textos puros), js/docente-login.js, js/docente-brigadas.js, js/docente-misiones.js, js/calificacion-logica.js (Cronicas.calificacionLogica: validación de la calificación, formatos y textos puros), js/docente-pendientes.js, js/docente-calificar.js, img/sombra.svg, img/sello-404.svg, img/sello-restaurado.svg. scripts/probar_frontend.py revisa el frontend sin navegador y ejecuta scripts/probar_logica_mision.js, scripts/probar_logica_pantallas.js, scripts/probar_logica_docente.js y scripts/probar_logica_calificacion.js con node.
 - Autenticación sin cuentas: la brigada envía su código en la cabecera X-Codigo-Brigada (se normaliza strip().upper()); el docente envía su clave en X-Clave-Docente (comparar con secrets.compare_digest). Dependencias: obtener_brigada y requerir_docente.
 - Errores: HTTPException con mensajes en español, sin exponer valores de claves.
 
@@ -122,10 +122,15 @@ Docente (resultados): GET /api/docente/resultados (ranking completo con códigos
 - La clave del docente solo se guarda en `sessionStorage` ("cronicas_clave_docente") y nunca en `localStorage`, la URL, el DOM ni la consola.
 - Las páginas del docente usan `Cronicas.docente.llamar`, que borra la clave y vuelve a `login.html?motivo=clave` ante un 401.
 - La navegación del panel se construye con `Cronicas.docente.pintarNavegacion`.
-- El panel del docente no usa sondeo salvo que un prompt lo indique (se actualiza al cargar, con botón "Actualizar" y tras cada acción).
+- El panel del docente no usa sondeo, salvo `pendientes.html` (5 s, con `Cronicas.api.iniciarSondeo`); el resto se actualiza al cargar, con botón "Actualizar" y tras cada acción.
 - Cerrar una misión pide confirmación dentro de la página.
 - Las páginas del docente llevan `noindex`.
 - El código de brigada recién creado se muestra una vez en grande y se puede copiar e imprimir.
+- `calificar.html` no sondea y maneja el 409 de versión reemplazada ofreciendo volver a la bandeja.
+- La suma que muestra `calificar.html` es solo una vista previa de lo escrito (el puntaje oficial lo calcula el servidor).
+- Guardar una calificación o pedir una corrección pide confirmación dentro de la página.
+- La pantalla de calificar muestra "Dato de prueba" cuando la fuente tiene `es_ficticia`.
+- Los enlaces de la bandeja llevan el id de la respuesta en la URL (`calificar.html?id=...`), nunca la clave ni el código de la brigada.
 
 ## 9. Forma de trabajo
 
@@ -142,5 +147,7 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 - Prompt 7 (base visual, ingreso y misiones) hecho.
 - Prompt 8 (pantalla de misión) hecho.
 - Prompt 9 (ranking y pantalla final) hecho.
-- Prompt 10 (login, brigadas y misiones del docente) hecho; siguiente: bandeja "Por calificar" (pendientes.html) y pantalla de calificar (calificar.html).
+- Prompt 10 (login, brigadas y misiones del docente) hecho.
+- Prompt 11 (bandeja y calificar) hecho; siguiente: ajustes, resultados y cierre del juego (docente/ajustes.html, resultados.html, cierre.html).
 - Pendiente: la API no tiene ruta para desactivar ni borrar brigadas (decisión del usuario pendiente).
+- Pendiente: la API no tiene ruta para listar todas las respuestas (la bandeja solo lista las pendientes), por lo que una respuesta autocorregida o ya calificada no es alcanzable desde la interfaz para reabrirla o recalificarla; se propone GET /api/docente/respuestas con filtros por misión, brigada y estado (decisión del usuario pendiente).
