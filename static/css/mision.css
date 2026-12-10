@@ -23,6 +23,10 @@ textarea {
   font-weight: 700;
 }
 
+.encabezado {
+  border-bottom: 3px solid var(--acento-mision, var(--marron));
+}
+
 .capacidad-mision {
   margin: 0.15rem 0 0;
   color: var(--oro);
@@ -64,7 +68,7 @@ textarea {
   display: inline-block;
   padding: 0.15rem 0.5rem;
   border-radius: 3px;
-  background-color: var(--marron);
+  background-color: var(--acento-mision, var(--marron));
   color: var(--pergamino);
   font-family: "Courier New", Courier, monospace;
   font-weight: 700;
@@ -93,9 +97,73 @@ textarea {
 .fuente__imagen {
   display: block;
   max-width: 100%;
+  max-height: 260px;
+  width: auto;
   height: auto;
+  object-fit: contain;
+}
+
+/* Miniatura de la imagen de la fuente */
+
+.fuente__multimedia {
   margin: 0.75rem 0;
-  border: 1px solid var(--marron);
+}
+
+.fuente__miniatura {
+  display: block;
+  max-width: 280px;
+  padding: 0;
+  border: 2px solid var(--marron);
+  border-radius: 4px;
+  background-color: transparent;
+  cursor: zoom-in;
+}
+
+.fuente__miniatura:hover {
+  border-color: var(--oro);
+}
+
+.fuente__miniatura img {
+  border: 0;
+}
+
+.fuente__indicacion {
+  margin: 0.35rem 0 0;
+  color: var(--marron);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* Pista crítica de una fuente */
+
+.pista {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 8px solid var(--oro);
+  border-radius: 4px;
+  background-color: var(--carbon);
+  color: var(--oro);
+}
+
+.pista__etiqueta {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0 0 0.35rem;
+  color: var(--oro);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.pista__icono {
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.pista__texto {
+  margin: 0;
+  color: var(--oro);
 }
 
 .fuente__contenido {
@@ -112,6 +180,16 @@ textarea {
 
 .reto {
   margin-top: 1.25rem;
+}
+
+.reto__titulo {
+  margin: 0 0 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 6px solid var(--acento-mision, var(--oro));
+  color: var(--carbon);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
 }
 
 .reto__fuente a {
@@ -356,6 +434,78 @@ textarea {
   margin: 0;
 }
 
+/* Barra del resumen con el color de la misión */
+
+.resumen-mision .barra-archivo__relleno {
+  background-color: var(--acento-mision, var(--oro));
+}
+
+/* Botones principales con el color de la misión */
+
+.mision-1 .boton,
+.mision-2 .boton,
+.mision-3 .boton,
+.mision-4 .boton {
+  border-color: var(--acento-mision);
+  background-color: var(--acento-mision);
+  color: var(--pergamino);
+}
+
+.mision-1 .boton:hover,
+.mision-2 .boton:hover,
+.mision-3 .boton:hover,
+.mision-4 .boton:hover {
+  border-color: var(--acento-mision);
+  background-color: var(--acento-mision);
+  color: var(--pergamino);
+  text-decoration: underline;
+}
+
+/* Visor de imagen ampliada */
+
+.visor {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgba(17, 18, 20, 0.88);
+}
+
+.visor__dialogo {
+  max-width: min(1000px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 0.85rem;
+  border: 2px solid var(--oro);
+  border-radius: 6px;
+  background-color: var(--carbon-claro);
+  color: var(--pergamino);
+}
+
+.visor__imagen {
+  display: block;
+  max-width: 100%;
+  max-height: 72vh;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.visor__pie {
+  margin: 0.6rem 0;
+  color: var(--pergamino);
+  font-weight: 700;
+}
+
+.visor__acciones {
+  text-align: right;
+}
+
 /* Estados */
 
 .insignia--corregir {
@@ -364,6 +514,16 @@ textarea {
 }
 
 @media (min-width: 720px) {
+  .fuente {
+    display: flow-root;
+  }
+
+  .fuente__multimedia {
+    float: right;
+    max-width: 280px;
+    margin: 0 0 0.75rem 1.25rem;
+  }
+
   .fuente__metadatos {
     grid-template-columns: max-content 1fr;
   }

@@ -10,6 +10,29 @@
   --casi-negro: #111214;
   --fuente-titulos: Georgia, "Times New Roman", serif;
   --fuente-textos: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Colores de acento por misión. Solo como fondo con texto pergamino o borde. */
+  /* Contraste con --pergamino: 4.53, 4.57, 5.52 y 4.72 respectivamente. */
+  --mision-1: #1D6972;
+  --mision-2: #436927;
+  --mision-3: #7A3B78;
+  --mision-4: #9A4310;
+}
+
+/* El color de acento de cada misión se expone como --acento-mision. */
+.mision-1 {
+  --acento-mision: var(--mision-1);
+}
+
+.mision-2 {
+  --acento-mision: var(--mision-2);
+}
+
+.mision-3 {
+  --acento-mision: var(--mision-3);
+}
+
+.mision-4 {
+  --acento-mision: var(--mision-4);
 }
 
 *,

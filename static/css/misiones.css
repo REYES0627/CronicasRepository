@@ -1,0 +1,190 @@
+/* Tarjetas de misión de la pantalla de misiones. */
+
+.tarjeta-mision {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.1rem 1.15rem 1.25rem;
+  border-top: 10px solid var(--acento-mision, var(--marron));
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tarjeta-mision--disponible:hover,
+.tarjeta-mision--disponible:focus-within {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.tarjeta-mision--cerrada {
+  border-top-color: var(--marron);
+  opacity: 0.85;
+}
+
+.tarjeta-mision__cabecera {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.tarjeta-mision__numero {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.1rem;
+  min-height: 3.1rem;
+  padding: 0.25rem;
+  border-radius: 6px;
+  background-color: var(--acento-mision, var(--marron));
+  color: var(--pergamino);
+  font-family: var(--fuente-titulos);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tarjeta-mision__antetitulo {
+  margin: 0 0 0.15rem;
+  color: var(--marron);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tarjeta-mision__titulo {
+  margin: 0;
+  color: var(--carbon);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.tarjeta-mision__estado {
+  margin: 0.15rem 0 0.25rem;
+}
+
+.tarjeta-mision .insignia {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+}
+
+.tarjeta-mision .insignia__icono {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.tarjeta-mision .insignia--abierta {
+  border-color: var(--acento-mision, var(--marron));
+  background-color: var(--acento-mision, var(--marron));
+  color: var(--pergamino);
+}
+
+.tarjeta-mision .insignia--enviada {
+  border-color: var(--acento-mision, var(--marron));
+  background-color: var(--pergamino);
+  color: var(--carbon);
+}
+
+.tarjeta-mision .insignia--calificada {
+  border-color: var(--oro);
+  background-color: var(--oro);
+  color: var(--carbon);
+}
+
+.tarjeta-mision .insignia--cerrada {
+  border-color: var(--marron);
+  background-color: var(--marron);
+  color: var(--pergamino);
+}
+
+.tarjeta-mision__capacidad {
+  margin: 0;
+}
+
+.tarjeta-mision__puntos {
+  margin: 0.4rem 0 0;
+  font-weight: 700;
+}
+
+.tarjeta-mision__retos {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.tarjeta-mision .barra-archivo__relleno {
+  background-color: var(--acento-mision, var(--oro));
+}
+
+.tarjeta-mision--cerrada .barra-archivo__relleno {
+  background-color: var(--marron);
+}
+
+.tarjeta-mision .aviso-correccion {
+  margin: 0.5rem 0 0;
+}
+
+.tarjeta-mision .sello-mision {
+  align-self: flex-start;
+}
+
+.tarjeta-mision__enlace {
+  align-self: flex-start;
+  margin-top: 0.9rem;
+  background-color: var(--acento-mision, var(--oro));
+  border-color: var(--acento-mision, var(--oro));
+  color: var(--pergamino);
+}
+
+.tarjeta-mision__enlace:hover {
+  background-color: var(--acento-mision, var(--oro));
+  border-color: var(--carbon);
+  color: var(--pergamino);
+  text-decoration: underline;
+}
+
+/* Toda la tarjeta responde al clic, con un solo enlace en el orden de tabulación. */
+.tarjeta-mision__enlace::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  border-radius: inherit;
+  content: "";
+}
+
+.tarjeta-mision__enlace:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 4px;
+}
+
+@media (min-width: 720px) {
+  .tarjeta-mision {
+    padding: 1.25rem 1.35rem 1.4rem;
+  }
+
+  .tarjeta-mision__titulo {
+    font-size: 1.6rem;
+  }
+
+  .tarjeta-mision__numero {
+    min-width: 3.6rem;
+    min-height: 3.6rem;
+    font-size: 1.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-mision {
+    transition: none;
+  }
+
+  .tarjeta-mision--disponible:hover,
+  .tarjeta-mision--disponible:focus-within {
+    transform: none;
+  }
+}

@@ -1,0 +1,24 @@
+SONIDOS DE CRÓNICAS DE RESISTENCIA
+
+Coloca aquí, con estos nombres exactos, los archivos de audio que quieras usar.
+Por ahora no se incluye ningún archivo de audio.
+
+Música y ambiente
+  musica-fondo.mp3        Música de fondo general de la aplicación.
+  sombra-portada.mp3      La Sombra en la portada.
+  sombra-mision-1.mp3     La Sombra en la Misión 1.
+  sombra-mision-2.mp3     La Sombra en la Misión 2.
+  sombra-mision-3.mp3     La Sombra en la Misión 3.
+  sombra-mision-4.mp3     La Sombra en la Misión 4.
+
+Efectos
+  efecto-enviar.mp3       Al enviar una respuesta.
+  efecto-correcto.mp3     Al confirmarse una respuesta correcta.
+  efecto-sello.mp3        Al conseguir un sello.
+
+Todos los sonidos son OPCIONALES. Si un archivo falta, la aplicación debe seguir
+funcionando igual: el audio simplemente no suena. No se debe mostrar ningún error
+al usuario por un archivo de sonido ausente.
+
+Formato recomendado: MP3, sin espacios ni tildes en el nombre (usa los nombres
+de la lista tal cual).

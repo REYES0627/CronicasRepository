@@ -140,6 +140,189 @@
     lista.appendChild(crear("dd", null, valor));
   }
 
+  function esLineaDePista(linea) {
+    var minusculas = linea.toLowerCase();
+    return (
+      minusculas.indexOf("pista crítica:") === 0 ||
+      minusculas.indexOf("pista critica:") === 0
+    );
+  }
+
+  function separarPista(contenido) {
+    var texto = typeof contenido === "string" ? contenido : "";
+    var lineas = texto.split("\n");
+    var normales = [];
+    var pista = [];
+    var enPista = false;
+
+    lineas.forEach(function (linea) {
+      var limpia = linea.trim();
+      if (!enPista && esLineaDePista(limpia)) {
+        enPista = true;
+        pista.push(limpia.replace(/^pista cr[ií]tica:\s*/i, ""));
+        return;
+      }
+      if (enPista) {
+        if (limpia === "") {
+          enPista = false;
+          return;
+        }
+        pista.push(limpia);
+        return;
+      }
+      normales.push(linea);
+    });
+
+    return {
+      texto: normales.join("\n").replace(/\s+$/, ""),
+      pista: pista.join(" ").trim()
+    };
+  }
+
+  function crearPista(texto) {
+    var caja = crear("aside", "pista");
+    var etiqueta = crear("p", "pista__etiqueta");
+    var icono = crear("span", "pista__icono", "◆");
+    icono.setAttribute("aria-hidden", "true");
+    etiqueta.appendChild(icono);
+    etiqueta.appendChild(crear("span", null, "PISTA"));
+    caja.appendChild(etiqueta);
+    caja.appendChild(crear("p", "pista__texto", texto));
+    return caja;
+  }
+
+  var visorAbierto = null;
+  var visorDisparador = null;
+
+  function cerrarVisor() {
+    if (!visorAbierto) {
+      return;
+    }
+    var disparador = visorDisparador;
+    document.removeEventListener(
+      "keydown",
+      manejarTecladoVisor,
+      true
+    );
+    quitar(visorAbierto.fondo);
+    visorAbierto = null;
+    visorDisparador = null;
+    if (disparador && disparador.focus) {
+      disparador.focus();
+    }
+  }
+
+  function manejarTecladoVisor(evento) {
+    if (!visorAbierto) {
+      return;
+    }
+    if (evento.key === "Escape") {
+      evento.preventDefault();
+      cerrarVisor();
+      return;
+    }
+    if (evento.key !== "Tab") {
+      return;
+    }
+    var enfocables = visorAbierto.dialogo.querySelectorAll(
+      "button, [href]"
+    );
+    if (enfocables.length === 0) {
+      evento.preventDefault();
+      return;
+    }
+    var primero = enfocables[0];
+    var ultimo = enfocables[enfocables.length - 1];
+    if (evento.shiftKey && document.activeElement === primero) {
+      evento.preventDefault();
+      ultimo.focus();
+      return;
+    }
+    if (!evento.shiftKey && document.activeElement === ultimo) {
+      evento.preventDefault();
+      primero.focus();
+    }
+  }
+
+  function abrirVisor(fuente, disparador) {
+    if (visorAbierto) {
+      return;
+    }
+
+    var fondo = crear("div", "visor");
+    var dialogo = crear("div", "visor__dialogo");
+    dialogo.setAttribute("role", "dialog");
+    dialogo.setAttribute("aria-modal", "true");
+    dialogo.setAttribute(
+      "aria-label",
+      "Imagen ampliada: " + (fuente.titulo || fuente.codigo)
+    );
+
+    var imagen = document.createElement("img");
+    imagen.className = "visor__imagen";
+    imagen.src = fuente.imagen_url;
+    imagen.alt = fuente.titulo || "";
+    dialogo.appendChild(imagen);
+
+    dialogo.appendChild(
+      crear("p", "visor__pie", fuente.titulo || fuente.codigo)
+    );
+
+    var acciones = crear("div", "visor__acciones");
+    var botonCerrar = crear("button", "boton", "Cerrar");
+    botonCerrar.type = "button";
+    botonCerrar.addEventListener("click", cerrarVisor);
+    acciones.appendChild(botonCerrar);
+    dialogo.appendChild(acciones);
+
+    fondo.appendChild(dialogo);
+    fondo.addEventListener("click", function (evento) {
+      if (evento.target === fondo) {
+        cerrarVisor();
+      }
+    });
+
+    document.body.appendChild(fondo);
+    visorAbierto = { fondo: fondo, dialogo: dialogo };
+    visorDisparador = disparador;
+    document.addEventListener(
+      "keydown",
+      manejarTecladoVisor,
+      true
+    );
+    botonCerrar.focus();
+  }
+
+  function crearMiniatura(fuente) {
+    var bloque = crear("div", "fuente__multimedia");
+    var boton = crear("button", "fuente__miniatura");
+    boton.type = "button";
+    boton.setAttribute("aria-haspopup", "dialog");
+    boton.setAttribute(
+      "aria-label",
+      "Ampliar imagen: " + (fuente.titulo || fuente.codigo)
+    );
+
+    var imagen = document.createElement("img");
+    imagen.className = "fuente__imagen";
+    imagen.src = fuente.imagen_url;
+    imagen.alt = "";
+    boton.appendChild(imagen);
+    boton.addEventListener("click", function () {
+      abrirVisor(fuente, boton);
+    });
+
+    bloque.appendChild(boton);
+    bloque.appendChild(
+      crear(
+        "p",
+        "fuente__indicacion",
+        "Toca la imagen para ampliarla"
+      )
+    );
+    return bloque;
+  }
+
   function crearFuente(fuente) {
     var articulo = crear("article", "documento fuente");
     articulo.id = "fuente-" + fuente.codigo;
@@ -166,17 +349,19 @@
     articulo.appendChild(metadatos);
 
     if (esRutaLocalImagen(fuente.imagen_url)) {
-      var imagen = document.createElement("img");
-      imagen.className = "fuente__imagen";
-      imagen.src = fuente.imagen_url;
-      imagen.alt = fuente.titulo;
-      articulo.appendChild(imagen);
+      articulo.appendChild(crearMiniatura(fuente));
     }
 
     if (fuente.contenido) {
-      articulo.appendChild(
-        crear("p", "fuente__contenido", fuente.contenido)
-      );
+      var partes = separarPista(fuente.contenido);
+      if (partes.texto) {
+        articulo.appendChild(
+          crear("p", "fuente__contenido", partes.texto)
+        );
+      }
+      if (partes.pista) {
+        articulo.appendChild(crearPista(partes.pista));
+      }
     }
     if (fuente.referencia) {
       articulo.appendChild(
@@ -229,7 +414,9 @@
     (detalle.retos || []).forEach(function (reto) {
       var articulo = crear("article", "documento reto");
       articulo.id = "reto-" + reto.orden;
-      articulo.appendChild(crear("h3", null, "Reto " + reto.orden));
+      articulo.appendChild(
+        crear("h3", "reto__titulo", "Reto " + reto.orden)
+      );
       articulo.appendChild(crear("p", null, reto.enunciado));
 
       if (reto.fuente_codigo !== null && reto.fuente_codigo !== undefined) {
@@ -274,11 +461,25 @@
     });
   }
 
+  function aplicarColorMision() {
+    var numero = Number(detalle.numero);
+    document.body.classList.remove(
+      "mision-1",
+      "mision-2",
+      "mision-3",
+      "mision-4"
+    );
+    if (numero >= 1 && numero <= 4) {
+      document.body.classList.add("mision-" + numero);
+    }
+  }
+
   function prepararDetalle() {
     document.title =
       "Misión " +
       detalle.numero +
       " · Crónicas de Resistencia";
+    aplicarColorMision();
     elementos.titulo.textContent =
       "Misión " + detalle.numero + ": " + detalle.titulo;
     elementos.capacidad.textContent = detalle.capacidad || "";

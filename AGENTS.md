@@ -177,3 +177,14 @@ El usuario trabaja con un supervisor que redacta prompts por etapas. Cada prompt
 - Prompt 16 hecho: SQL de la Opción B generado y simulación de clase creada; PENDIENTE que el usuario ejecute sql/mision3_opcion_b.sql en Supabase y vuelva a correr scripts/verificar_fuentes.py y scripts/simular_clase.py.
 - Prompt 17 hecho: código listo para desplegar. PENDIENTE (lo hace el usuario): comprobar secretos, hacer push, crear el servicio en Render siguiendo DESPLIEGUE.md y ejecutar scripts/probar_despliegue.py contra la URL pública.
 - Pendientes: prueba real con brigadas reales o un ensayo con estudiantes; revisar la región de Render frente a la de Supabase si el p95 supera 2 s; borrar PRUEBA-1 a PRUEBA-4 al final; comprobar Supabase la víspera.
+
+## 11. Mejoras visuales (rama mejoras-visuales)
+
+- Colores de acento por misión (variables en css/base.css y clase `.mision-1` a `.mision-4` que define `--acento-mision`):
+  - Misión 1: `--mision-1: #1D6972` (azul petróleo).
+  - Misión 2: `--mision-2: #436927` (verde musgo).
+  - Misión 3: `--mision-3: #7A3B78` (ciruela).
+  - Misión 4: `--mision-4: #9A4310` (naranja quemado).
+  - Cada acento se usa solo como fondo con texto pergamino o como borde, y todos superan 4.5:1 de contraste con `--pergamino`. El rojo `#8C3030` mantiene su regla.
+- El recuadro de pista de una fuente usa fondo carbón `#202124`, texto oro `#B99A56`, borde izquierdo grueso oro y la etiqueta "PISTA".
+- Carpeta `static/sonidos/` (todos opcionales; si falta un archivo, la app sigue funcionando): `musica-fondo.mp3`, `sombra-portada.mp3`, `sombra-mision-1.mp3`, `sombra-mision-2.mp3`, `sombra-mision-3.mp3`, `sombra-mision-4.mp3`, `efecto-enviar.mp3`, `efecto-correcto.mp3`, `efecto-sello.mp3`.

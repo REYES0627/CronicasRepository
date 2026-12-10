@@ -8,6 +8,24 @@
     calificada: "Calificada"
   };
 
+  var ICONOS_ESTADO = {
+    cerrada: "×",
+    abierta: "▸",
+    enviada: "…",
+    calificada: "✔"
+  };
+
+  function crear(etiqueta, clase, texto) {
+    var elemento = document.createElement(etiqueta);
+    if (clase) {
+      elemento.className = clase;
+    }
+    if (texto !== undefined && texto !== null) {
+      elemento.textContent = String(texto);
+    }
+    return elemento;
+  }
+
   function iniciar() {
     if (
       !window.Cronicas ||
@@ -64,24 +82,21 @@
     }
 
     function crearBarra(porcentaje) {
-      var barra = document.createElement("div");
-      barra.className = "barra-archivo";
+      var barra = crear("div", "barra-archivo");
       barra.setAttribute("role", "progressbar");
       barra.setAttribute("aria-valuemin", "0");
       barra.setAttribute("aria-valuemax", "100");
       barra.setAttribute("aria-valuenow", String(porcentaje));
       barra.setAttribute("aria-label", "Archivo restaurado");
 
-      var relleno = document.createElement("div");
-      relleno.className = "barra-archivo__relleno";
+      var relleno = crear("div", "barra-archivo__relleno");
       relleno.style.width = porcentaje + "%";
       barra.appendChild(relleno);
       return barra;
     }
 
     function crearSello404() {
-      var contenedor = document.createElement("div");
-      contenedor.className = "sello-404";
+      var contenedor = crear("div", "sello-404");
       var imagen = document.createElement("img");
       imagen.src = "img/sello-404.svg";
       imagen.alt = "Sello ERROR 404: misión aún no disponible";
@@ -91,88 +106,148 @@
       return contenedor;
     }
 
-    function crearDocumento(mision) {
-      var articulo = document.createElement("article");
-      articulo.className = "documento";
-      var cerrada = mision.estado === "cerrada";
-      if (cerrada) {
-        articulo.classList.add("documento--alterado");
-      }
+    function crearEtiquetaEstado(mision) {
+      var insignia = crear(
+        "span",
+        "insignia insignia--" + mision.estado
+      );
+      var icono = crear(
+        "span",
+        "insignia__icono",
+        ICONOS_ESTADO[mision.estado] || "•"
+      );
+      icono.setAttribute("aria-hidden", "true");
+      insignia.appendChild(icono);
+      insignia.appendChild(
+        crear(
+          "span",
+          "insignia__texto",
+          TEXTOS_ESTADO[mision.estado] || mision.estado
+        )
+      );
+      return insignia;
+    }
 
-      var titulo = document.createElement("h2");
-      titulo.textContent =
-        "Misión " + mision.numero + ": " + mision.titulo;
-      articulo.appendChild(titulo);
+    function crearCabecera(mision) {
+      var cabecera = crear("div", "tarjeta-mision__cabecera");
+      var numero = Number(mision.numero);
+      var textoNumero = numero < 10 ? "0" + numero : String(numero);
+      var placa = crear("span", "tarjeta-mision__numero", textoNumero);
+      placa.setAttribute("aria-hidden", "true");
+      cabecera.appendChild(placa);
+
+      var titulos = crear("div", "tarjeta-mision__titulos");
+      titulos.appendChild(
+        crear(
+          "p",
+          "tarjeta-mision__antetitulo",
+          "Misión " + mision.numero
+        )
+      );
+      titulos.appendChild(
+        crear("h2", "tarjeta-mision__titulo", mision.titulo)
+      );
+      cabecera.appendChild(titulos);
+      return cabecera;
+    }
+
+    function crearTarjeta(mision) {
+      var cerrada = mision.estado === "cerrada";
+      var articulo = crear(
+        "article",
+        "documento tarjeta-mision mision-" +
+          mision.numero +
+          (cerrada
+            ? " tarjeta-mision--cerrada"
+            : " tarjeta-mision--disponible")
+      );
+
+      articulo.appendChild(crearCabecera(mision));
 
       if (cerrada) {
         articulo.appendChild(crearSello404());
       }
 
-      var capacidad = document.createElement("p");
-      capacidad.textContent = mision.capacidad;
-      articulo.appendChild(capacidad);
+      var estado = crear("div", "tarjeta-mision__estado");
+      estado.appendChild(crearEtiquetaEstado(mision));
+      articulo.appendChild(estado);
 
-      var insignia = document.createElement("span");
-      insignia.className = "insignia insignia--" + mision.estado;
-      insignia.textContent =
-        TEXTOS_ESTADO[mision.estado] || mision.estado;
-      articulo.appendChild(insignia);
+      articulo.appendChild(
+        crear("p", "tarjeta-mision__capacidad", mision.capacidad)
+      );
 
-      var puntos = document.createElement("p");
-      puntos.textContent =
-        "Puntos: " +
-        mision.puntos +
-        " de " +
-        mision.puntaje_max;
-      articulo.appendChild(puntos);
+      articulo.appendChild(
+        crear(
+          "p",
+          "tarjeta-mision__puntos",
+          "Puntos: " + mision.puntos + " de " + mision.puntaje_max
+        )
+      );
 
       articulo.appendChild(crearBarra(mision.porcentaje));
 
-      var porcentaje = document.createElement("p");
-      porcentaje.className = "texto-porcentaje";
-      porcentaje.textContent =
-        "Archivo restaurado: " + mision.porcentaje + " %";
-      articulo.appendChild(porcentaje);
+      articulo.appendChild(
+        crear(
+          "p",
+          "texto-porcentaje",
+          "Archivo restaurado: " + mision.porcentaje + " %"
+        )
+      );
 
-      var retos = document.createElement("p");
-      retos.textContent =
-        "Retos enviados: " +
-        mision.retos_enviados +
-        " de " +
-        mision.retos_total +
-        " · Calificados: " +
-        mision.retos_calificados;
-      articulo.appendChild(retos);
+      articulo.appendChild(
+        crear(
+          "p",
+          "tarjeta-mision__retos",
+          "Retos enviados: " +
+            mision.retos_enviados +
+            " de " +
+            mision.retos_total +
+            " · Calificados: " +
+            mision.retos_calificados
+        )
+      );
 
       if (mision.retos_por_corregir > 0) {
-        var correccion = document.createElement("p");
-        correccion.className = "aviso-correccion";
-        correccion.textContent =
-          "El docente pidió corregir " +
-          mision.retos_por_corregir +
-          " reto(s). Revisa la retroalimentación y vuelve a enviar.";
-        articulo.appendChild(correccion);
+        articulo.appendChild(
+          crear(
+            "p",
+            "aviso-correccion",
+            "El docente pidió corregir " +
+              mision.retos_por_corregir +
+              " reto(s). Revisa la retroalimentación y vuelve a enviar."
+          )
+        );
       }
 
       if (mision.sello) {
-        var sello = document.createElement("p");
-        sello.className = "sello-mision";
-        sello.textContent = "Sello de misión conseguido";
-        articulo.appendChild(sello);
+        articulo.appendChild(
+          crear(
+            "p",
+            "sello-mision",
+            "Sello de misión conseguido"
+          )
+        );
       }
 
       if (cerrada) {
-        var noDisponible = document.createElement("p");
-        noDisponible.className = "texto-no-disponible";
-        noDisponible.textContent =
-          "Esta misión aún no está disponible.";
-        articulo.appendChild(noDisponible);
+        articulo.appendChild(
+          crear(
+            "p",
+            "texto-no-disponible",
+            "Esta misión aún no está disponible."
+          )
+        );
       } else {
-        var enlace = document.createElement("a");
-        enlace.className = "boton";
-        enlace.href =
-          "mision.html?id=" + encodeURIComponent(mision.id);
-        enlace.textContent = "Abrir misión";
+        var enlace = crear(
+          "a",
+          "boton tarjeta-mision__enlace",
+          "Abrir misión"
+        );
+        enlace.href = "mision.html?id=" + encodeURIComponent(mision.id);
+        enlace.setAttribute(
+          "aria-label",
+          "Abrir misión " + mision.numero + ": " + mision.titulo
+        );
         articulo.appendChild(enlace);
       }
 
@@ -187,7 +262,7 @@
           return a.numero - b.numero;
         })
         .forEach(function (mision) {
-          rejilla.appendChild(crearDocumento(mision));
+          rejilla.appendChild(crearTarjeta(mision));
         });
     }
 
