@@ -16,6 +16,9 @@ Efectos
   efecto-correcto.mp3     Al confirmarse una respuesta correcta.
   efecto-sello.mp3        Al conseguir un sello.
 
+Nota: musica-fondo.mp3: música instrumental sin copyright, en bucle, de preferencia
+menor a 3 MB; anota aquí el autor y la licencia.
+
 Todos los sonidos son OPCIONALES. Si un archivo falta, la aplicación debe seguir
 funcionando igual: el audio simplemente no suena. No se debe mostrar ningún error
 al usuario por un archivo de sonido ausente.
