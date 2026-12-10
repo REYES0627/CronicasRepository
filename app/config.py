@@ -18,6 +18,26 @@ class Settings:
     supabase_url: str
     supabase_service_key: str
     docente_clave: str
+    docs_activas: bool = True
+    limite_intentos_docente: int = 10
+
+
+def _leer_booleano(nombre: str, por_defecto: bool = True) -> bool:
+    """Interpreta un booleano opcional del entorno sin lanzar errores."""
+    valor = (os.getenv(nombre) or "").strip().lower()
+    if not valor:
+        return por_defecto
+    return valor not in {"false", "0", "no", "off"}
+
+
+def _leer_entero_positivo(nombre: str, por_defecto: int = 10) -> int:
+    """Lee un entero >= 1; ante un valor ausente o invalido usa el defecto."""
+    valor = (os.getenv(nombre) or "").strip()
+    try:
+        numero = int(valor)
+    except ValueError:
+        return por_defecto
+    return numero if numero >= 1 else por_defecto
 
 
 @lru_cache(maxsize=1)
@@ -42,4 +62,8 @@ def get_settings() -> Settings:
         supabase_url=valores["SUPABASE_URL"],
         supabase_service_key=valores["SUPABASE_SERVICE_KEY"],
         docente_clave=valores["DOCENTE_CLAVE"],
+        docs_activas=_leer_booleano("DOCS_ACTIVAS"),
+        limite_intentos_docente=_leer_entero_positivo(
+            "LIMITE_INTENTOS_DOCENTE"
+        ),
     )

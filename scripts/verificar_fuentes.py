@@ -24,6 +24,7 @@ except (AttributeError, OSError, ValueError):
     pass
 
 SQL = RAIZ_PROYECTO / "sql" / "fuentes_verificadas.sql"
+SQL_OPCION_B = RAIZ_PROYECTO / "sql" / "mision3_opcion_b.sql"
 STATIC = RAIZ_PROYECTO / "static"
 LICENCIA = (
     "Uso educativo en aula / síntesis basada en fuente académica"
@@ -331,7 +332,7 @@ def modo_base() -> None:
         )
         retos = (
             cliente.table("retos")
-            .select("id, mision_id, fuente_id")
+            .select("id, mision_id, fuente_id, orden, enunciado")
             .execute()
             .data
             or []
@@ -512,18 +513,38 @@ def modo_base() -> None:
     codigo_fuente = {
         fila["id"]: fila["codigo"] for fila in codigos_fuentes
     }
-    fuentes_m1 = {
+    retos_m1 = sorted(
+        [
+            reto
+            for reto in retos
+            if numero_mision.get(reto["mision_id"]) == 1
+        ],
+        key=lambda reto: reto.get("orden") or 0,
+    )
+    retos_m3 = sorted(
+        [
+            reto
+            for reto in retos
+            if numero_mision.get(reto["mision_id"]) == 3
+        ],
+        key=lambda reto: reto.get("orden") or 0,
+    )
+    fuentes_m1 = [
         codigo_fuente.get(reto["fuente_id"])
-        for reto in retos
-        if numero_mision.get(reto["mision_id"]) == 1
-    }
-    fuentes_m3 = {
+        for reto in retos_m1
+    ]
+    fuentes_m3 = [
         codigo_fuente.get(reto["fuente_id"])
-        for reto in retos
-        if numero_mision.get(reto["mision_id"]) == 3
-    }
-    fuentes_m1.discard(None)
-    fuentes_m3.discard(None)
+        for reto in retos_m3
+    ]
+
+    def enunciados_con_codigo(lista_retos, lista_codigos):
+        for reto, codigo in zip(lista_retos, lista_codigos):
+            if not codigo:
+                return False
+            if codigo not in (reto.get("enunciado") or ""):
+                return False
+        return bool(lista_retos)
 
     claves_orden = set()
     claves_lugar = set()
@@ -552,19 +573,36 @@ def modo_base() -> None:
         ("T-02", "valle_mantaro"),
         ("T-03", "huamachuco"),
     }
-    m1_ok = fuentes_m1 == {"E-01", "E-02", "E-03"}
-    m3_opcion_a = fuentes_m3 == {"A-01", "A-02", "A-03"}
+    m1_ok = fuentes_m1 == ["E-01", "E-02", "E-03"]
+    if fuentes_m3 == ["A-01", "A-02", "A-03"]:
+        opcion_m3 = "A"
+    elif fuentes_m3 == ["A-01", "A-04", "A-06"]:
+        opcion_m3 = "B"
+    else:
+        opcion_m3 = "ninguna"
+    m3_ok = opcion_m3 in ("A", "B")
+    m1_enunciados = enunciados_con_codigo(
+        retos_m1, fuentes_m1
+    )
+    m3_enunciados = enunciados_con_codigo(
+        retos_m3, fuentes_m3
+    )
     informar(
         "b7",
         len(retos) == 10
         and len(criterios) == 6
         and orden_ok
         and lugar_ok
-        and m1_ok,
+        and m1_ok
+        and m3_ok
+        and m1_enunciados
+        and m3_enunciados,
         f"retos={len(retos)}, auto={len(criterios)},"
         f" orden_ok={orden_ok}, lugar_ok={lugar_ok},"
-        f" m1={sorted(fuentes_m1)}, m3={sorted(fuentes_m3)},"
-        f" m3_opcion_a={m3_opcion_a}",
+        f" m1={fuentes_m1}, m3={fuentes_m3},"
+        f" m3_opcion={opcion_m3},"
+        f" m1_enunciados={m1_enunciados},"
+        f" m3_enunciados={m3_enunciados}",
     )
 
     print("Palabras por contenido:")
@@ -575,8 +613,79 @@ def modo_base() -> None:
         print(f"  {codigo}: {len(contenido.split())}")
 
 
+def modo_opcion_b() -> None:
+    """Analiza estaticamente sql/mision3_opcion_b.sql."""
+    existe = SQL_OPCION_B.is_file()
+    datos = SQL_OPCION_B.read_bytes() if existe else b""
+    bom = datos.startswith(b"\xef\xbb\xbf")
+    cr = b"\r" in datos
+    try:
+        sql = datos.decode("utf-8") if existe else ""
+        utf8 = True
+    except UnicodeDecodeError:
+        sql = ""
+        utf8 = False
+    informar(
+        "o1",
+        existe and not bom and not cr and utf8,
+        f"existe={existe}, BOM={bom}, CR={cr}, utf8={utf8}",
+    )
+
+    limpio = sin_comentarios_ni_textos(sql)
+    updates = re.findall(
+        r"\bupdate\s+retos\b", limpio, re.IGNORECASE
+    )
+    begin = re.search(r"\bbegin\s*;", sql, re.IGNORECASE)
+    commit = re.search(r"\bcommit\s*;", sql, re.IGNORECASE)
+    informar(
+        "o2",
+        len(updates) == 3 and begin is not None and commit is not None,
+        f"update_retos={len(updates)},"
+        f" begin={begin is not None},"
+        f" commit={commit is not None}",
+    )
+
+    faltantes = [
+        codigo
+        for codigo in ("A-01", "A-04", "A-06")
+        if codigo not in sql
+    ]
+    informar(
+        "o3",
+        not faltantes,
+        f"faltantes={faltantes}",
+    )
+
+    encontradas = sorted(
+        {
+            palabra.lower()
+            for palabra in re.findall(
+                r"\b(" + "|".join(PALABRAS_SQL) + r")\b",
+                limpio,
+                re.IGNORECASE,
+            )
+        }
+    )
+    informar(
+        "o4",
+        not encontradas,
+        f"palabras_sql={encontradas}",
+    )
+
+    pares = sql.count("$f$")
+    informar(
+        "o5",
+        pares > 0 and pares % 2 == 0,
+        f"$f$={pares}",
+    )
+
+
 def main() -> int:
-    if "--archivo" in sys.argv:
+    if "--opcion-b" in sys.argv:
+        print("Verificacion del SQL de la Opcion B de la Mision 3")
+        print("-" * 60)
+        modo_opcion_b()
+    elif "--archivo" in sys.argv:
         print("Verificacion del SQL de fuentes verificadas")
         print("-" * 60)
         modo_archivo()
