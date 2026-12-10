@@ -94,6 +94,47 @@
     }
 
     var ultimoNumeroSellos = null;
+    var botonVoz = null;
+
+    function actualizarVozSombra(sellos) {
+      if (
+        !window.Cronicas ||
+        !Cronicas.vozSombra ||
+        typeof Cronicas.vozSombra.crearBoton !== "function"
+      ) {
+        return;
+      }
+
+      var texto = fraseSombra
+        ? fraseSombra.textContent
+        : FRASES_SOMBRA[sellos];
+
+      if (botonVoz) {
+        Cronicas.vozSombra.detener();
+        if (botonVoz.parentNode) {
+          botonVoz.parentNode.removeChild(botonVoz);
+        }
+        botonVoz = null;
+      }
+
+      var nuevo = Cronicas.vozSombra.crearBoton({
+        texto: texto,
+        archivo: "sombra-estado-" + sellos
+      });
+
+      var hueco = document.getElementById(
+        "boton-voz-sombra-hueco"
+      );
+      if (hueco && hueco.parentNode) {
+        hueco.parentNode.insertBefore(nuevo, hueco);
+        botonVoz = nuevo;
+        return;
+      }
+      if (fraseSombra && fraseSombra.parentNode) {
+        fraseSombra.parentNode.appendChild(nuevo);
+        botonVoz = nuevo;
+      }
+    }
 
     function aplicarSombra(misiones) {
       var sellos = 0;
@@ -107,36 +148,40 @@
       if (sellos > 4) {
         sellos = 4;
       }
-      if (sellos === ultimoNumeroSellos) {
-        return;
-      }
 
-      var primeraVez = ultimoNumeroSellos === null;
-      ultimoNumeroSellos = sellos;
+      var cambio = sellos !== ultimoNumeroSellos;
+      if (cambio) {
+        var primeraVez = ultimoNumeroSellos === null;
+        ultimoNumeroSellos = sellos;
 
-      if (fraseSombra) {
-        fraseSombra.textContent = FRASES_SOMBRA[sellos];
-        fraseSombra.classList.remove(
-          "sombra-misiones__frase--nueva"
-        );
-        if (!primeraVez) {
-          fraseSombra.classList.add(
+        if (fraseSombra) {
+          fraseSombra.textContent = FRASES_SOMBRA[sellos];
+          fraseSombra.classList.remove(
             "sombra-misiones__frase--nueva"
           );
-          window.setTimeout(function () {
-            fraseSombra.classList.remove(
+          if (!primeraVez) {
+            fraseSombra.classList.add(
               "sombra-misiones__frase--nueva"
             );
-          }, 900);
+            window.setTimeout(function () {
+              fraseSombra.classList.remove(
+                "sombra-misiones__frase--nueva"
+              );
+            }, 900);
+          }
+        }
+
+        if (sombraImagen) {
+          var opacidad = 1 - (0.7 * sellos) / 4;
+          var escala = 1 - (0.3 * sellos) / 4;
+          sombraImagen.style.opacity = String(opacidad);
+          sombraImagen.style.transform =
+            "scale(" + escala + ")";
         }
       }
 
-      if (sombraImagen) {
-        var opacidad = 1 - (0.7 * sellos) / 4;
-        var escala = 1 - (0.3 * sellos) / 4;
-        sombraImagen.style.opacity = String(opacidad);
-        sombraImagen.style.transform =
-          "scale(" + escala + ")";
+      if (cambio || !botonVoz) {
+        actualizarVozSombra(sellos);
       }
     }
 

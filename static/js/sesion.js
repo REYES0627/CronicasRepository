@@ -3,6 +3,11 @@
 
   var CLAVE_CODIGO = "cronicas_codigo";
   var CLAVE_NOMBRE = "cronicas_nombre";
+  var CLAVE_SELLOS = "cronicas_sellos_vistos";
+
+  function normalizarCodigo(valor) {
+    return String(valor || "").trim().toUpperCase();
+  }
 
   function leer(clave) {
     try {
@@ -30,7 +35,16 @@
 
   var sesion = {
     guardar: function (codigo, nombre) {
-      escribir(CLAVE_CODIGO, String(codigo || ""));
+      var anterior = leer(CLAVE_CODIGO);
+      var nuevo = String(codigo || "");
+      if (
+        anterior &&
+        nuevo &&
+        normalizarCodigo(anterior) !== normalizarCodigo(nuevo)
+      ) {
+        borrar(CLAVE_SELLOS);
+      }
+      escribir(CLAVE_CODIGO, nuevo);
       escribir(CLAVE_NOMBRE, String(nombre || ""));
     },
     codigo: function () {
@@ -45,6 +59,7 @@
     cerrar: function () {
       borrar(CLAVE_CODIGO);
       borrar(CLAVE_NOMBRE);
+      borrar(CLAVE_SELLOS);
     },
     requerir: function () {
       if (!leer(CLAVE_CODIGO)) {

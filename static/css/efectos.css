@@ -261,3 +261,44 @@
     transition: none;
   }
 }
+
+/* Botón de voz de La Sombra */
+
+.boton-voz-sombra {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--oro);
+  border-radius: 999px;
+  background-color: var(--carbon);
+  color: var(--oro);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.boton-voz-sombra:hover {
+  background-color: var(--oro);
+  color: var(--carbon);
+}
+
+.boton-voz-sombra:focus-visible {
+  outline: 3px solid var(--pergamino);
+  outline-offset: 3px;
+}
+
+.mensaje-sombra .boton-voz-sombra {
+  display: flex;
+  width: fit-content;
+  margin-right: auto;
+  margin-left: auto;
+}
+

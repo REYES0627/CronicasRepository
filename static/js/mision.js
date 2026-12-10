@@ -413,6 +413,18 @@
     imagen.height = 125;
     caja.appendChild(imagen);
     caja.appendChild(crear("p", null, detalle.mensaje_sombra));
+    if (
+      window.Cronicas &&
+      Cronicas.vozSombra &&
+      typeof Cronicas.vozSombra.crearBoton === "function"
+    ) {
+      caja.appendChild(
+        Cronicas.vozSombra.crearBoton({
+          texto: detalle.mensaje_sombra,
+          archivo: "sombra-mision-" + detalle.numero
+        })
+      );
+    }
     elementos.sombra.appendChild(caja);
   }
 
