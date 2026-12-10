@@ -6,12 +6,19 @@
   <title>Crónicas de Resistencia · Ingreso</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/archivo.css">
+  <link rel="stylesheet" href="css/portada.css">
 </head>
-<body>
+<body class="pagina-portada">
+  <div class="portada__fondo" aria-hidden="true">
+    <span class="portada__polvo"></span>
+    <span class="portada__polvo portada__polvo--fina"></span>
+  </div>
+
   <main class="contenedor portada">
     <header class="portada__cabecera">
       <p class="portada__antetitulo">
-        Archivo General de la Nación · 2040
+        <span class="portada__archivo">Archivo General de la Nación · 2040</span>
+        <span class="portada__etiqueta">EXPEDIENTE ERROR 404</span>
       </p>
       <h1 class="portada__titulo">CRÓNICAS DE RESISTENCIA</h1>
       <p class="portada__lema">
@@ -23,31 +30,32 @@
       <img src="img/sombra.svg" alt="La Sombra, una silueta oscura sin rostro" width="200" height="260">
     </div>
 
-    <p class="mensaje-sombra">
+    <p class="mensaje-sombra portada__cita">
       Los documentos ya no dicen lo que decían. ¿Se atreven a restaurarlos?
     </p>
 
-    <section class="documento portada__documento" aria-labelledby="premisa-titulo">
-      <h2 id="premisa-titulo">El archivo está en peligro</h2>
-      <p>
+    <section id="premisa" class="documento portada__documento portada__expediente" aria-labelledby="premisa-titulo">
+      <h2 id="premisa-titulo" class="premisa__titulo">El archivo está en peligro</h2>
+      <p id="premisa-texto" class="premisa__texto">
         Es el año 2040 y el Archivo General de la Nación fue vulnerado.
         Varios documentos quedaron incompletos y desordenados, y sin ellos
         es difícil entender cómo se desarrolló la Campaña de La Breña.
         Ustedes son los historiadores convocados para poner orden en la
         historia del Perú. El caso que les toca es La Breña (1881-1883).
       </p>
+      <img class="portada__sello" src="img/sello-404.svg" alt="Sello del expediente: ERROR 404" width="220" height="120">
     </section>
 
-    <form id="formulario-ingreso" class="formulario-ingreso" novalidate>
-      <div class="campo">
+    <form id="formulario-ingreso" class="formulario-ingreso portada__formulario" novalidate>
+      <div class="campo campo-codigo">
         <label for="codigo-brigada">Código de brigada</label>
         <input id="codigo-brigada" name="codigo" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
       </div>
       <div id="avisos-ingreso" class="aviso aviso-error oculto" role="alert" aria-live="assertive"></div>
-      <button id="boton-entrar" class="boton" type="submit">Entrar al archivo</button>
+      <button id="boton-entrar" class="boton portada__boton" type="submit">Entrar al archivo</button>
     </form>
 
-    <nav class="enlaces-secundarios" aria-label="Otras opciones">
+    <nav class="enlaces-secundarios portada__enlaces" aria-label="Otras opciones">
       <a href="ranking.html">Ver el ranking</a>
       <a class="enlace-pequeno" href="docente/login.html">Soy docente</a>
     </nav>
@@ -56,5 +64,6 @@
   <script src="js/sesion.js" defer></script>
   <script src="js/api.js" defer></script>
   <script src="js/ingreso.js" defer></script>
+  <script src="js/portada.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,545 @@
+/* Portada de ingreso. Solo se enlaza desde index.html. */
+
+.pagina-portada {
+  background-color: var(--carbon);
+  background-image:
+    radial-gradient(
+      circle at 20% 8%,
+      rgba(185, 154, 86, 0.08),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 85% 92%,
+      rgba(118, 84, 59, 0.16),
+      transparent 55%
+    );
+  background-attachment: fixed;
+}
+
+/* Textura de archivo, viñeteado y polvo */
+
+.portada__fondo {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(232, 217, 181, 0.03) 0 1px,
+      transparent 1px 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(17, 18, 20, 0.25) 0 1px,
+      transparent 1px 6px
+    );
+}
+
+.portada__fondo::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  content: "";
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    rgba(17, 18, 20, 0) 40%,
+    rgba(17, 18, 20, 0.55) 72%,
+    rgba(17, 18, 20, 0.9) 100%
+  );
+}
+
+.portada__polvo {
+  position: absolute;
+  top: -15%;
+  right: -15%;
+  bottom: -15%;
+  left: -15%;
+  background-image: radial-gradient(
+    circle,
+    rgba(232, 217, 181, 0.55) 0 1px,
+    transparent 1.6px
+  );
+  background-size: 190px 170px;
+  opacity: 0.22;
+  animation: polvo-deriva 90s linear infinite;
+}
+
+.portada__polvo--fina {
+  background-size: 320px 280px;
+  opacity: 0.14;
+  animation-duration: 130s;
+  animation-direction: reverse;
+}
+
+@keyframes polvo-deriva {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(-40px, -60px, 0);
+  }
+}
+
+/* Cabecera */
+
+.portada {
+  padding-top: 1.25rem;
+}
+
+.portada__cabecera {
+  position: relative;
+}
+
+.portada__antetitulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.2em;
+}
+
+.portada__etiqueta {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--oro);
+  border-radius: 2px;
+  background-color: rgba(185, 154, 86, 0.12);
+  color: var(--oro);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+}
+
+.portada__titulo {
+  color: var(--oro);
+  font-size: 2rem;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-wrap: balance;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+  animation: glitch-titulo 9s steps(1, end) infinite;
+}
+
+@keyframes glitch-titulo {
+  0%,
+  90%,
+  100% {
+    text-shadow: none;
+  }
+
+  91% {
+    text-shadow:
+      -3px 0 rgba(232, 217, 181, 0.75),
+      3px 0 rgba(118, 84, 59, 0.9);
+  }
+
+  92% {
+    text-shadow:
+      3px 0 rgba(232, 217, 181, 0.75),
+      -3px 0 rgba(118, 84, 59, 0.9);
+  }
+
+  93% {
+    text-shadow:
+      -1px 1px rgba(232, 217, 181, 0.6),
+      1px -1px rgba(118, 84, 59, 0.9);
+  }
+
+  94% {
+    text-shadow: none;
+  }
+}
+
+.portada__lema {
+  position: relative;
+  max-width: 34rem;
+  margin: 1rem auto 0;
+  padding: 0.7rem 1rem;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.portada__lema::before,
+.portada__lema::after {
+  position: absolute;
+  left: 50%;
+  width: min(18rem, 85%);
+  height: 1px;
+  content: "";
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--oro),
+    transparent
+  );
+  transform: translateX(-50%);
+}
+
+.portada__lema::before {
+  top: 0;
+}
+
+.portada__lema::after {
+  bottom: 0;
+}
+
+/* La Sombra */
+
+.portada__sombra {
+  position: relative;
+  width: min(200px, 55%);
+  max-width: 200px;
+  margin: 1.5rem auto 0.5rem;
+}
+
+.portada__sombra::before {
+  position: absolute;
+  top: 8%;
+  right: 4%;
+  bottom: 4%;
+  left: 4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(185, 154, 86, 0.35),
+    rgba(185, 154, 86, 0.08) 58%,
+    rgba(185, 154, 86, 0) 72%
+  );
+  content: "";
+  filter: blur(8px);
+  animation: resplandor-sombra 8s ease-in-out infinite;
+}
+
+.portada__sombra img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.7));
+  animation:
+    flotar-sombra 8s ease-in-out infinite,
+    parpadeo-sombra 13s steps(1, end) infinite;
+}
+
+@keyframes flotar-sombra {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes resplandor-sombra {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes parpadeo-sombra {
+  0%,
+  90%,
+  100% {
+    opacity: 1;
+  }
+
+  91% {
+    opacity: 0.45;
+  }
+
+  92% {
+    opacity: 0.95;
+  }
+
+  93% {
+    opacity: 0.55;
+  }
+
+  94% {
+    opacity: 1;
+  }
+}
+
+/* Cita de La Sombra */
+
+.portada .portada__cita {
+  position: relative;
+  max-width: 34rem;
+  margin: 1.25rem auto 1.75rem;
+  padding: 1rem 1.25rem 1rem 3rem;
+  border: 2px solid var(--oro);
+  border-radius: 4px;
+  background-color: var(--casi-negro);
+  color: var(--pergamino);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.portada .portada__cita::before {
+  position: absolute;
+  top: 0.1rem;
+  left: 0.7rem;
+  color: var(--oro);
+  content: "«";
+  font-family: var(--fuente-titulos);
+  font-size: 3rem;
+  line-height: 1;
+}
+
+/* Expediente de la premisa */
+
+.portada__documento {
+  margin-top: 1.25rem;
+  text-align: left;
+}
+
+.portada__expediente {
+  position: relative;
+  padding: 1.1rem 1.15rem 3.2rem;
+  border: 2px solid var(--marron);
+  background-image:
+    linear-gradient(var(--marron), var(--marron)),
+    linear-gradient(var(--marron), var(--marron)),
+    linear-gradient(var(--marron), var(--marron)),
+    linear-gradient(var(--marron), var(--marron)),
+    linear-gradient(var(--marron), var(--marron)),
+    linear-gradient(var(--marron), var(--marron)),
+    linear-gradient(var(--marron), var(--marron)),
+    linear-gradient(var(--marron), var(--marron));
+  background-repeat: no-repeat;
+  background-position:
+    left 6px top 6px,
+    left 6px top 6px,
+    right 6px top 6px,
+    right 6px top 6px,
+    left 6px bottom 6px,
+    left 6px bottom 6px,
+    right 6px bottom 6px,
+    right 6px bottom 6px;
+  background-size:
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px,
+    18px 2px,
+    2px 18px;
+}
+
+.portada__expediente::after {
+  position: absolute;
+  bottom: 0.9rem;
+  left: 1rem;
+  padding: 0.2rem 0.5rem;
+  border: 2px solid var(--rojo);
+  border-radius: 2px;
+  color: var(--rojo);
+  content: "ARCHIVO VULNERADO";
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  opacity: 0.9;
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+
+.premisa__titulo {
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--marron);
+  font-size: 1.45rem;
+  letter-spacing: 0.01em;
+}
+
+.premisa__texto {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.premisa-escritura {
+  display: block;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.premisa-escritura::after {
+  display: inline-block;
+  width: 0.55rem;
+  height: 1rem;
+  margin-left: 0.15rem;
+  background-color: var(--marron);
+  content: "";
+  vertical-align: -0.1rem;
+  animation: cursor-parpadeo 1s steps(1, end) infinite;
+}
+
+.premisa-escritura--lista::after {
+  display: none;
+}
+
+@keyframes cursor-parpadeo {
+  0%,
+  49% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Sello estampado sobre el expediente */
+
+.portada__sello {
+  position: absolute;
+  right: 1rem;
+  bottom: -1.6rem;
+  width: min(9rem, 38%);
+  height: auto;
+  opacity: 0.95;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+/* Formulario de ingreso */
+
+.portada__formulario {
+  margin-top: 1.75rem;
+}
+
+.campo-codigo label {
+  color: var(--oro);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.campo-codigo input {
+  border-color: var(--oro);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.campo-codigo input:focus-visible {
+  border-color: var(--oro);
+  box-shadow:
+    0 0 0 4px rgba(185, 154, 86, 0.25),
+    0 0 16px rgba(185, 154, 86, 0.4);
+}
+
+.portada__boton {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 0.25rem;
+  font-size: 1.1rem;
+  letter-spacing: 0.03em;
+  box-shadow:
+    0 6px 0 var(--marron),
+    0 10px 20px rgba(0, 0, 0, 0.35);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.12s ease,
+    transform 0.12s ease;
+}
+
+.portada__boton:hover {
+  box-shadow:
+    0 6px 0 var(--marron),
+    0 12px 24px rgba(0, 0, 0, 0.45);
+}
+
+.portada__boton:active {
+  box-shadow:
+    0 3px 0 var(--marron),
+    0 6px 12px rgba(0, 0, 0, 0.35);
+  transform: translateY(3px);
+}
+
+.portada__boton:focus-visible {
+  outline: 3px solid var(--pergamino);
+  outline-offset: 3px;
+}
+
+.portada__enlaces {
+  margin-top: 1.75rem;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 720px) {
+  .portada__antetitulo {
+    font-size: 0.85rem;
+  }
+
+  .portada__titulo {
+    font-size: 3.1rem;
+    letter-spacing: 0.04em;
+  }
+
+  .portada__sombra {
+    width: 220px;
+    max-width: 220px;
+  }
+
+  .portada__expediente {
+    padding: 1.5rem 1.75rem 3.4rem;
+  }
+
+  .premisa__titulo {
+    font-size: 1.8rem;
+  }
+
+  .premisa__texto,
+  .premisa-escritura {
+    font-size: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portada__titulo,
+  .portada__polvo,
+  .portada__sombra::before,
+  .portada__sombra img {
+    animation: none;
+  }
+
+  .premisa-escritura::after {
+    display: none;
+  }
+
+  .portada__boton {
+    transition: none;
+  }
+}
