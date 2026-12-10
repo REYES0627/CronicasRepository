@@ -1,6 +1,15 @@
 (function () {
   "use strict";
 
+  var NS_SVG = "http://www.w3.org/2000/svg";
+
+  var INSIGNIAS = [
+    { numero: 1, nombre: "Lector de fuentes" },
+    { numero: 2, nombre: "Guardián del tiempo" },
+    { numero: 3, nombre: "Voz de la resistencia" },
+    { numero: 4, nombre: "Arquitecto de la historia" }
+  ];
+
   var firmaAnterior = null;
   var primeraVez = true;
   var sondeo = null;
@@ -34,6 +43,80 @@
     var enlace = crear("a", null, "Volver a misiones");
     enlace.href = "misiones.html";
     elementos.contenido.appendChild(enlace);
+  }
+
+  function tieneSello(misiones, numero) {
+    var lista = Array.isArray(misiones) ? misiones : [];
+    for (var i = 0; i < lista.length; i += 1) {
+      if (Number(lista[i].numero) === numero) {
+        return lista[i].sello === true;
+      }
+    }
+    return false;
+  }
+
+  function crearMedalla() {
+    var svg = document.createElementNS(NS_SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 48 48");
+    svg.setAttribute("width", "48");
+    svg.setAttribute("height", "48");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "medalla-insignia");
+
+    var cintaIzquierda = document.createElementNS(NS_SVG, "path");
+    cintaIzquierda.setAttribute("d", "M17 4h5l2 12h-5z");
+    cintaIzquierda.setAttribute("fill", "currentColor");
+    cintaIzquierda.setAttribute("opacity", "0.55");
+    svg.appendChild(cintaIzquierda);
+
+    var cintaDerecha = document.createElementNS(NS_SVG, "path");
+    cintaDerecha.setAttribute("d", "M31 4h-5l-2 12h5z");
+    cintaDerecha.setAttribute("fill", "currentColor");
+    cintaDerecha.setAttribute("opacity", "0.55");
+    svg.appendChild(cintaDerecha);
+
+    var anillo = document.createElementNS(NS_SVG, "circle");
+    anillo.setAttribute("cx", "24");
+    anillo.setAttribute("cy", "29");
+    anillo.setAttribute("r", "13");
+    anillo.setAttribute("fill", "none");
+    anillo.setAttribute("stroke", "currentColor");
+    anillo.setAttribute("stroke-width", "2.5");
+    svg.appendChild(anillo);
+
+    var estrella = document.createElementNS(NS_SVG, "path");
+    estrella.setAttribute(
+      "d",
+      "M24 19l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-" +
+        "5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"
+    );
+    estrella.setAttribute("fill", "currentColor");
+    svg.appendChild(estrella);
+
+    return svg;
+  }
+
+  function crearInsignia(definicion, misiones) {
+    var conseguida = tieneSello(misiones, definicion.numero);
+    var articulo = crear(
+      "article",
+      "insignia-mision mision-" +
+        definicion.numero +
+        (conseguida
+          ? " insignia-mision--lograda"
+          : " insignia-mision--pendiente")
+    );
+    articulo.appendChild(crearMedalla());
+    articulo.appendChild(
+      crear("h3", "insignia-mision__nombre", definicion.nombre)
+    );
+    if (!conseguida) {
+      articulo.appendChild(
+        crear("p", "insignia-mision__estado", "Por conseguir")
+      );
+    }
+    return articulo;
   }
 
   function crearTarjetaMision(mision) {
@@ -152,6 +235,22 @@
       });
     seccionMisiones.appendChild(rejilla);
     elementos.contenido.appendChild(seccionMisiones);
+
+    var seccionInsignias = crear("section", "final-insignias");
+    seccionInsignias.appendChild(
+      crear("h2", null, "Insignias del archivo")
+    );
+    var rejillaInsignias = crear(
+      "div",
+      "final-insignias__rejilla"
+    );
+    INSIGNIAS.forEach(function (definicion) {
+      rejillaInsignias.appendChild(
+        crearInsignia(definicion, datos.misiones)
+      );
+    });
+    seccionInsignias.appendChild(rejillaInsignias);
+    elementos.contenido.appendChild(seccionInsignias);
 
     elementos.contenido.appendChild(
       crear(

@@ -1,0 +1,263 @@
+/* Efectos de sellos, franja de misión y La Sombra de misiones. */
+
+/* Capa del sello de misión restaurada */
+
+.capa-sello {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background-color: rgba(17, 18, 20, 0.85);
+  cursor: pointer;
+}
+
+.capa-sello__contenido {
+  position: relative;
+  max-width: 26rem;
+  text-align: center;
+}
+
+.capa-sello__destello {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18rem;
+  height: 18rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(185, 154, 86, 0.55),
+    rgba(185, 154, 86, 0) 65%
+  );
+  transform: translate(-50%, -50%);
+  animation: destello-sello 1s ease-out 1 forwards;
+  pointer-events: none;
+}
+
+.capa-sello__sello {
+  position: relative;
+  display: block;
+  width: min(18rem, 72vw);
+  height: auto;
+  margin: 0 auto;
+  animation: golpe-sello 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) 1 both;
+}
+
+.capa-sello__texto {
+  position: relative;
+  margin: 0.75rem 0 0;
+  color: var(--oro);
+  font-family: var(--fuente-titulos);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+@keyframes golpe-sello {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-10deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-3deg);
+  }
+
+  65% {
+    transform: translateX(-4px) scale(1.05) rotate(-5deg);
+  }
+
+  72% {
+    transform: translateX(3px) scale(1) rotate(-4deg);
+  }
+
+  80% {
+    transform: translateX(-2px) scale(1.01) rotate(-4deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1) rotate(-4deg);
+  }
+}
+
+@keyframes destello-sello {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+}
+
+/* Franja de estado de los documentos de la misión */
+
+.franja-documentos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.9rem;
+  border-left: 8px solid var(--acento-mision, var(--marron));
+  border-bottom: 1px solid var(--marron);
+  background-color: rgba(42, 44, 48, 0.55);
+  color: var(--pergamino);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.franja-documentos__texto {
+  margin: 0;
+  animation: glitch-franja 8s steps(1, end) infinite;
+}
+
+.franja-documentos--restaurada .franja-documentos__texto {
+  animation: none;
+}
+
+.franja-documentos__sello {
+  display: block;
+  width: 2.6rem;
+  height: auto;
+}
+
+@keyframes glitch-franja {
+  0%,
+  88%,
+  100% {
+    text-shadow: none;
+    transform: translateX(0);
+  }
+
+  89% {
+    text-shadow:
+      2px 0 rgba(232, 217, 181, 0.8),
+      -2px 0 rgba(118, 84, 59, 0.9);
+    transform: translateX(1px);
+  }
+
+  90% {
+    text-shadow:
+      -2px 0 rgba(232, 217, 181, 0.8),
+      2px 0 rgba(118, 84, 59, 0.9);
+    transform: translateX(-1px);
+  }
+
+  91% {
+    text-shadow: none;
+    transform: translateX(0);
+  }
+}
+
+/* La Sombra en la cabecera de misiones */
+
+.sombra-misiones {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.sombra-misiones__imagen {
+  display: block;
+  width: 64px;
+  height: auto;
+  transform-origin: 50% 100%;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.sombra-misiones__globo {
+  position: relative;
+  max-width: 22rem;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--oro);
+  border-radius: 6px;
+  background-color: var(--casi-negro);
+  color: var(--pergamino);
+  text-align: left;
+}
+
+.sombra-misiones__globo::before {
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 14px;
+  height: 14px;
+  background-color: var(--casi-negro);
+  border-bottom: 2px solid var(--oro);
+  border-left: 2px solid var(--oro);
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.sombra-misiones__frase {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.sombra-misiones__frase--nueva {
+  animation: frase-sombra 0.45s ease-out 1;
+}
+
+.sombra-misiones__hueco {
+  display: none;
+}
+
+@keyframes frase-sombra {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .sombra-misiones__imagen {
+    width: 52px;
+  }
+
+  .franja-documentos {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capa-sello__destello {
+    display: none;
+  }
+
+  .capa-sello__sello,
+  .capa-sello__texto,
+  .franja-documentos__texto,
+  .sombra-misiones__frase--nueva {
+    animation: none;
+  }
+
+  .sombra-misiones__imagen {
+    transition: none;
+  }
+}

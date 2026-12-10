@@ -15,6 +15,14 @@
     calificada: "✔"
   };
 
+  var FRASES_SOMBRA = [
+    "Sigo aquí. El archivo es mío.",
+    "Recuperaron algo… no se confíen.",
+    "Mi alteración se agrieta.",
+    "Casi no me queda sombra.",
+    "El archivo vuelve a hablar… me desvanezco."
+  ];
+
   function crear(etiqueta, clase, texto) {
     var elemento = document.createElement(etiqueta);
     if (clase) {
@@ -43,6 +51,10 @@
     var botonSalir = document.getElementById("boton-salir");
     var avisos = document.getElementById("avisos-misiones");
     var rejilla = document.querySelector(".rejilla-misiones");
+    var fraseSombra = document.getElementById("frase-sombra");
+    var sombraImagen = document.querySelector(
+      ".sombra-misiones__imagen"
+    );
 
     if (!rejilla) {
       return;
@@ -79,6 +91,53 @@
       avisos.textContent = "";
       avisos.classList.add("oculto");
       avisoVisible = false;
+    }
+
+    var ultimoNumeroSellos = null;
+
+    function aplicarSombra(misiones) {
+      var sellos = 0;
+      (Array.isArray(misiones) ? misiones : []).forEach(
+        function (mision) {
+          if (mision && mision.sello === true) {
+            sellos += 1;
+          }
+        }
+      );
+      if (sellos > 4) {
+        sellos = 4;
+      }
+      if (sellos === ultimoNumeroSellos) {
+        return;
+      }
+
+      var primeraVez = ultimoNumeroSellos === null;
+      ultimoNumeroSellos = sellos;
+
+      if (fraseSombra) {
+        fraseSombra.textContent = FRASES_SOMBRA[sellos];
+        fraseSombra.classList.remove(
+          "sombra-misiones__frase--nueva"
+        );
+        if (!primeraVez) {
+          fraseSombra.classList.add(
+            "sombra-misiones__frase--nueva"
+          );
+          window.setTimeout(function () {
+            fraseSombra.classList.remove(
+              "sombra-misiones__frase--nueva"
+            );
+          }, 900);
+        }
+      }
+
+      if (sombraImagen) {
+        var opacidad = 1 - (0.7 * sellos) / 4;
+        var escala = 1 - (0.3 * sellos) / 4;
+        sombraImagen.style.opacity = String(opacidad);
+        sombraImagen.style.transform =
+          "scale(" + escala + ")";
+      }
     }
 
     function crearBarra(porcentaje) {
@@ -275,10 +334,20 @@
             return;
           }
           ocultarAviso();
+          var misiones = Array.isArray(datos.misiones)
+            ? datos.misiones
+            : [];
           var texto = JSON.stringify(datos);
           if (texto !== ultimaRespuesta) {
             ultimaRespuesta = texto;
-            pintar(datos.misiones || []);
+            pintar(misiones);
+          }
+          aplicarSombra(misiones);
+          if (
+            Cronicas.efectos &&
+            typeof Cronicas.efectos.revisarSellos === "function"
+          ) {
+            Cronicas.efectos.revisarSellos(misiones);
           }
         })
         .catch(function () {

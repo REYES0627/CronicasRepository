@@ -20,6 +20,8 @@
   var candado = false;
   var refrescoPendiente = false;
   var sondeoIniciado = false;
+  var franjaRestaurada = null;
+  var efectoCorrectoHecho = false;
   var elementos = {};
 
   function crear(etiqueta, clase, texto) {
@@ -43,6 +45,17 @@
     if (elementos.anuncios) {
       elementos.anuncios.textContent = texto;
     }
+  }
+
+  function reproducirEfecto(nombre) {
+    if (
+      !window.Cronicas ||
+      !Cronicas.audio ||
+      typeof Cronicas.audio.reproducirEfecto !== "function"
+    ) {
+      return;
+    }
+    Cronicas.audio.reproducirEfecto(nombre);
   }
 
   function mostrarAviso(texto) {
@@ -622,7 +635,72 @@
       elementos.resumen.classList.remove("oculto");
     }
 
+    pintarFranja(mision);
     ajustarBloqueo(mision);
+  }
+
+  function pintarFranja(mision) {
+    var restaurada = mision.sello === true;
+    if (franjaRestaurada === restaurada) {
+      return;
+    }
+    franjaRestaurada = restaurada;
+
+    var franja = elementos.franja;
+    if (!franja) {
+      return;
+    }
+
+    franja.textContent = "";
+    franja.classList.toggle(
+      "franja-documentos--restaurada",
+      restaurada
+    );
+
+    if (restaurada) {
+      var sello = document.createElement("img");
+      sello.className = "franja-documentos__sello";
+      sello.src = "img/sello-restaurado.svg";
+      sello.alt = "";
+      franja.appendChild(sello);
+    }
+
+    franja.appendChild(
+      crear(
+        "p",
+        "franja-documentos__texto",
+        restaurada
+          ? "DOCUMENTOS RESTAURADOS"
+          : "DOCUMENTOS ALTERADOS"
+      )
+    );
+  }
+
+  function avisarRespuestaCorrecta(calificaciones) {
+    if (efectoCorrectoHecho) {
+      return;
+    }
+    if (!detalle || Number(detalle.numero) !== 2) {
+      return;
+    }
+    var correcto = false;
+    calificaciones.forEach(function (calificacion) {
+      if (!calificacion) {
+        return;
+      }
+      var retro = calificacion.retroalimentacion;
+      if (
+        typeof retro === "string" &&
+        retro.trim().toLowerCase() === "correcto"
+      ) {
+        correcto = true;
+      }
+    });
+    if (!correcto) {
+      return;
+    }
+    efectoCorrectoHecho = true;
+    reproducirEfecto("efecto-correcto");
   }
 
   function pintarEstadoReto(datos, ultima) {
@@ -664,6 +742,9 @@
     var calificaciones = ultima && Array.isArray(ultima.calificaciones)
       ? ultima.calificaciones
       : [];
+    if (estado === "calificada") {
+      avisarRespuestaCorrecta(calificaciones);
+    }
     if (
       (estado === "calificada" || estado === "por_corregir") &&
       calificaciones.length > 0
@@ -1284,6 +1365,7 @@
           }
         })
         .then(function () {
+          reproducirEfecto("efecto-enviar");
           borrarBorrador(claveBorrador);
           anunciar("Respuesta enviada");
           quitar(panel);
@@ -1429,6 +1511,14 @@
           ? datosRespuestas.respuestas
           : [];
         pintarRetos();
+        if (
+          Cronicas.efectos &&
+          typeof Cronicas.efectos.revisarSellos === "function"
+        ) {
+          Cronicas.efectos.revisarSellos(
+            Array.isArray(lista.misiones) ? lista.misiones : []
+          );
+        }
       })
       .catch(function () {
         mostrarReconectando();
@@ -1489,6 +1579,9 @@
     );
     elementos.resumenPorcentaje = document.getElementById(
       "resumen-porcentaje"
+    );
+    elementos.franja = document.getElementById(
+      "franja-documentos"
     );
     elementos.botonSalir = document.getElementById(
       "boton-salir"

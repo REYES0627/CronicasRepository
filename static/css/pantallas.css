@@ -216,3 +216,243 @@
     }
   }
 }
+
+/* Insignias de la pantalla final */
+
+.final-insignias {
+  margin: 1.5rem 0;
+}
+
+.final-insignias h2 {
+  color: var(--pergamino);
+}
+
+.final-insignias__rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.insignia-mision {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 1rem 0.75rem;
+  border: 2px dashed var(--marron);
+  border-radius: 6px;
+  background-color: var(--carbon-claro);
+  text-align: center;
+}
+
+.insignia-mision--lograda {
+  border-style: solid;
+  border-color: var(--acento-mision, var(--oro));
+}
+
+.medalla-insignia {
+  display: block;
+  width: 56px;
+  height: 56px;
+  color: #8D8B80;
+}
+
+.insignia-mision--lograda .medalla-insignia {
+  color: var(--acento-mision, var(--oro));
+}
+
+.insignia-mision__nombre {
+  margin: 0;
+  color: var(--pergamino);
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.insignia-mision__estado {
+  margin: 0;
+  color: var(--pergamino);
+  font-size: 0.85rem;
+}
+
+.insignia-mision--pendiente .insignia-mision__nombre,
+.insignia-mision--pendiente .insignia-mision__estado {
+  color: #A8A08A;
+}
+
+/* Podio y modo proyector del ranking */
+
+.podio {
+  margin: 1rem 0 1.5rem;
+}
+
+.podio__puestos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.podio__puesto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  text-align: center;
+}
+
+.podio__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.podio__nombre {
+  margin: 0;
+  color: var(--pergamino);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.podio__total {
+  margin: 0;
+  color: var(--oro);
+  font-family: var(--fuente-titulos);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.podio__barra {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  padding-top: 0.5rem;
+  border-radius: 6px 6px 0 0;
+  background-color: var(--oro);
+}
+
+.podio__numero {
+  color: var(--carbon);
+  font-family: var(--fuente-titulos);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.podio__puesto--1 .podio__barra {
+  height: 150px;
+}
+
+.podio__puesto--2 .podio__barra {
+  height: 110px;
+}
+
+.podio__puesto--3 .podio__barra {
+  height: 85px;
+}
+
+.modo-proyector #enlace-volver,
+.modo-proyector .nota-actualizacion,
+.modo-proyector .nota-nivel {
+  display: none;
+}
+
+.modo-proyector .encabezado h1 {
+  color: var(--oro);
+  font-size: 2.6rem;
+}
+
+.modo-proyector .tabla-ranking {
+  font-size: 1.2rem;
+}
+
+.modo-proyector .tabla-ranking th,
+.modo-proyector .tabla-ranking td {
+  padding: 1rem 1.1rem;
+}
+
+.modo-proyector .podio__puesto--1 .podio__barra {
+  height: 190px;
+}
+
+.modo-proyector .podio__puesto--2 .podio__barra {
+  height: 140px;
+}
+
+.modo-proyector .podio__puesto--3 .podio__barra {
+  height: 105px;
+}
+
+.modo-proyector .podio__nombre {
+  font-size: 1.2rem;
+}
+
+.modo-proyector .podio__total {
+  font-size: 2rem;
+}
+
+.modo-proyector .podio__numero {
+  font-size: 2.6rem;
+}
+
+@media (min-width: 720px) {
+  .final-insignias__rejilla {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .insignia-mision {
+    animation: insignia-aparecer 0.45s ease-out both;
+  }
+
+  .insignia-mision:nth-child(2) {
+    animation-delay: 0.1s;
+  }
+
+  .insignia-mision:nth-child(3) {
+    animation-delay: 0.2s;
+  }
+
+  .insignia-mision:nth-child(4) {
+    animation-delay: 0.3s;
+  }
+
+  @keyframes insignia-aparecer {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .podio__puesto {
+    animation: podio-aparecer 0.4s ease-out both;
+  }
+
+  .podio__puesto--1 {
+    animation-delay: 0.1s;
+  }
+
+  .podio__puesto--3 {
+    animation-delay: 0.2s;
+  }
+
+  @keyframes podio-aparecer {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/archivo.css">
   <link rel="stylesheet" href="css/misiones.css">
   <link rel="stylesheet" href="css/audio.css">
+  <link rel="stylesheet" href="css/efectos.css">
 </head>
 <body>
   <main class="contenedor">
@@ -19,6 +20,13 @@
       <div class="encabezado__acciones">
         <a class="boton-secundario" href="ranking.html">Ranking</a>
         <button id="boton-salir" class="boton-secundario" type="button">Salir</button>
+      </div>
+      <div class="sombra-misiones">
+        <img class="sombra-misiones__imagen" src="img/sombra.svg" alt="" width="200" height="260">
+        <div class="sombra-misiones__globo">
+          <p id="frase-sombra" class="sombra-misiones__frase">Sigo aquí. El archivo es mío.</p>
+          <span id="boton-voz-sombra-hueco" class="sombra-misiones__hueco" hidden></span>
+        </div>
       </div>
     </header>
 
@@ -36,6 +44,7 @@
   <script src="js/sesion.js" defer></script>
   <script src="js/api.js" defer></script>
   <script src="js/misiones.js" defer></script>
+  <script src="js/efectos.js" defer></script>
   <script src="js/audio.js" defer></script>
 </body>
 </html>
