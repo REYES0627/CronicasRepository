@@ -886,7 +886,13 @@ def comprobar_carga_docente(cliente) -> None:
         "../css/archivo.css",
         "../css/docente.css",
     ]
-    hojas_brigadas = hojas_login + ["../css/listado.css"]
+    hojas_brigadas = [
+        "../css/base.css",
+        "../css/archivo.css",
+        "../css/mision.css",
+        "../css/docente.css",
+        "../css/listado.css",
+    ]
     hojas_misiones = [
         "../css/base.css",
         "../css/archivo.css",

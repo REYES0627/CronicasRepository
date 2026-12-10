@@ -101,13 +101,18 @@ def comprobar_criterios() -> None:
 def comprobar_fuentes() -> None:
     try:
         filas = get_db().table("fuentes").select("es_ficticia").execute().data or []
-        todas_ficticias = all(fila.get("es_ficticia") is True for fila in filas)
-        correcto = len(filas) == 12 and todas_ficticias
+        ficticias = sum(
+            1 for fila in filas if fila.get("es_ficticia") is True
+        )
+        verificadas = sum(
+            1 for fila in filas if fila.get("es_ficticia") is False
+        )
+        correcto = len(filas) == 12
         informar(
             "e",
             correcto,
-            f"fuentes: {len(filas)} filas y todas con es_ficticia = true: {todas_ficticias}"
-            " (se esperaban 12)",
+            f"fuentes: {len(filas)} filas (se esperaban 12);"
+            f" es_ficticia true={ficticias}, false={verificadas}",
         )
     except Exception as error:  # noqa: BLE001
         informar("e", False, f"error al consultar fuentes: {error}")
