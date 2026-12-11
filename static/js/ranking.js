@@ -5,8 +5,8 @@
   var juegoCerradoAnterior = false;
   var posicionAnterior = null;
   var avisoActual = "ninguno";
-  var modoProyector = false;
-  var pantallaCompletaActiva = false;
+  var vista = "podio";
+  var soportePantallaCompleta = false;
   var ultimasBrigadas = [];
   var elementos = {};
 
@@ -100,30 +100,6 @@
     return fila;
   }
 
-  function pintar(datos) {
-    var brigadas = Array.isArray(datos.brigadas)
-      ? datos.brigadas
-      : [];
-    ultimasBrigadas = brigadas;
-    elementos.cuerpo.textContent = "";
-
-    if (brigadas.length === 0) {
-      elementos.estado.textContent =
-        "Aún no hay brigadas en el ranking.";
-      elementos.estado.classList.remove("oculto");
-      elementos.contenedor.classList.add("oculto");
-      pintarPodio([]);
-      return;
-    }
-
-    brigadas.forEach(function (brigada) {
-      elementos.cuerpo.appendChild(crearFila(brigada));
-    });
-    elementos.estado.classList.add("oculto");
-    elementos.contenedor.classList.remove("oculto");
-    pintarPodio(brigadas);
-  }
-
   function crearPuesto(brigada, lugar) {
     var puesto = crear(
       "div",
@@ -158,11 +134,120 @@
     return puesto;
   }
 
+  function unirNombres(nombres) {
+    if (nombres.length === 1) {
+      return nombres[0];
+    }
+    if (nombres.length === 2) {
+      return nombres[0] + " y " + nombres[1];
+    }
+    return (
+      nombres.slice(0, nombres.length - 1).join(", ") +
+      " y " +
+      nombres[nombres.length - 1]
+    );
+  }
+
+  function crearMenciones(restantes) {
+    var grupos = [];
+    var porPosicion = {};
+
+    restantes.forEach(function (brigada) {
+      if (!brigada) {
+        return;
+      }
+      var posicion = Number(brigada.posicion);
+      if (!isFinite(posicion) || posicion < 1 || posicion > 5) {
+        return;
+      }
+      if (
+        !Object.prototype.hasOwnProperty.call(porPosicion, posicion)
+      ) {
+        porPosicion[posicion] = {
+          posicion: posicion,
+          valor: brigada.posicion,
+          nombres: []
+        };
+        grupos.push(porPosicion[posicion]);
+      }
+      var nombre = String(brigada.nombre);
+      if (brigada.es_mia === true) {
+        nombre += " (tu brigada)";
+      }
+      porPosicion[posicion].nombres.push(nombre);
+    });
+
+    if (grupos.length === 0) {
+      return null;
+    }
+
+    grupos.sort(function (a, b) {
+      return a.posicion - b.posicion;
+    });
+
+    var bloque = crear("section", "menciones");
+    bloque.id = "menciones-podio";
+    bloque.appendChild(
+      crear("h2", "menciones__titulo", "Menciones honrosas")
+    );
+    var lista = crear("ul", "menciones__lista");
+    grupos.forEach(function (grupo) {
+      lista.appendChild(
+        crear(
+          "li",
+          "menciones__linea",
+          grupo.valor +
+            ".º puesto: " +
+            unirNombres(grupo.nombres)
+        )
+      );
+    });
+    bloque.appendChild(lista);
+    return bloque;
+  }
+
+  function crearLineaPropia(brigadas, primeras) {
+    var propia = null;
+    var indice = -1;
+    for (var i = 0; i < brigadas.length; i += 1) {
+      if (brigadas[i] && brigadas[i].es_mia === true) {
+        propia = brigadas[i];
+        indice = i;
+        break;
+      }
+    }
+    if (!propia) {
+      return null;
+    }
+
+    var enPodio = indice < primeras.length;
+    var posicion = Number(propia.posicion);
+    var enMenciones =
+      !enPodio &&
+      isFinite(posicion) &&
+      posicion >= 1 &&
+      posicion <= 5;
+    if (enPodio || enMenciones) {
+      return null;
+    }
+
+    var linea = crear("p", "podio__propia");
+    linea.id = "propia-podio";
+    linea.textContent =
+      "Tu brigada: puesto " +
+      propia.posicion +
+      " · " +
+      propia.nombre;
+    return linea;
+  }
+
   function pintarPodio(brigadas) {
     if (!elementos.podio) {
       return;
     }
     elementos.podio.textContent = "";
+    elementos.menciones = null;
+    elementos.propia = null;
     var lista = Array.isArray(brigadas) ? brigadas : [];
     var primeras = lista.slice(0, 3);
     if (primeras.length === 0) {
@@ -170,6 +255,11 @@
     }
 
     var puestos = crear("div", "podio__puestos");
+    if (primeras.length === 2) {
+      puestos.className = "podio__puestos podio__puestos--2";
+    } else if (primeras.length === 1) {
+      puestos.className = "podio__puestos podio__puestos--1";
+    }
     var orden = [];
     if (primeras.length > 1) {
       orden.push(1);
@@ -184,6 +274,43 @@
       );
     });
     elementos.podio.appendChild(puestos);
+
+    var restantes = lista.slice(3);
+    var menciones = crearMenciones(restantes);
+    if (menciones) {
+      elementos.podio.appendChild(menciones);
+      elementos.menciones = menciones;
+    }
+
+    var lineaPropia = crearLineaPropia(lista, primeras);
+    if (lineaPropia) {
+      elementos.podio.appendChild(lineaPropia);
+      elementos.propia = lineaPropia;
+    }
+  }
+
+  function pintar(datos) {
+    var brigadas = Array.isArray(datos.brigadas)
+      ? datos.brigadas
+      : [];
+    ultimasBrigadas = brigadas;
+    elementos.cuerpo.textContent = "";
+
+    if (brigadas.length === 0) {
+      elementos.estado.textContent =
+        "Aún no hay brigadas en el ranking.";
+      elementos.estado.classList.remove("oculto");
+      pintarPodio([]);
+      aplicarVista();
+      return;
+    }
+
+    brigadas.forEach(function (brigada) {
+      elementos.cuerpo.appendChild(crearFila(brigada));
+    });
+    elementos.estado.classList.add("oculto");
+    pintarPodio(brigadas);
+    aplicarVista();
   }
 
   function pedirPantallaCompleta() {
@@ -221,30 +348,41 @@
     }
   }
 
-  function aplicarModoProyector(activar) {
-    modoProyector = activar;
-    document.body.classList.toggle("modo-proyector", activar);
+  function aplicarVista() {
+    var enPodio = vista === "podio";
+    var conBrigadas = ultimasBrigadas.length > 0;
 
-    if (elementos.botonProyector) {
-      elementos.botonProyector.textContent = activar
-        ? "Salir del proyector"
-        : "Modo proyector";
-      elementos.botonProyector.setAttribute(
-        "aria-pressed",
-        activar ? "true" : "false"
-      );
+    document.body.classList.toggle("modo-proyector", enPodio);
+
+    if (elementos.contenedor) {
+      elementos.contenedor.hidden = enPodio || !conBrigadas;
     }
-
     if (elementos.podio) {
-      elementos.podio.classList.toggle("oculto", !activar);
-      if (activar) {
-        pintarPodio(ultimasBrigadas);
-      }
+      elementos.podio.hidden = !enPodio;
+    }
+    if (elementos.menciones) {
+      elementos.menciones.hidden = !enPodio;
+    }
+    if (elementos.propia) {
+      elementos.propia.hidden = !enPodio;
     }
 
-    if (activar) {
-      pedirPantallaCompleta();
-    } else {
+    if (elementos.botonVista) {
+      elementos.botonVista.textContent = enPodio
+        ? "Ver tabla general"
+        : "Ver podio";
+    }
+
+    if (elementos.botonPantallaCompleta) {
+      var activa = Boolean(document.fullscreenElement);
+      elementos.botonPantallaCompleta.textContent = activa
+        ? "Salir de pantalla completa"
+        : "Pantalla completa";
+      elementos.botonPantallaCompleta.hidden =
+        !(enPodio && soportePantallaCompleta);
+    }
+
+    if (!enPodio) {
       salirPantallaCompleta();
     }
   }
@@ -307,8 +445,8 @@
     );
     elementos.avisos = document.getElementById("avisos");
     elementos.anuncios = document.getElementById("anuncios");
-    elementos.contenedor = document.querySelector(
-      ".tabla-contenedor"
+    elementos.contenedor = document.getElementById(
+      "tabla-general"
     );
     elementos.cuerpo = document.getElementById(
       "cuerpo-ranking"
@@ -317,8 +455,11 @@
       "estado-ranking"
     );
     elementos.podio = document.getElementById("podio-ranking");
-    elementos.botonProyector = document.getElementById(
+    elementos.botonVista = document.getElementById(
       "boton-proyector"
+    );
+    elementos.botonPantallaCompleta = document.getElementById(
+      "boton-pantalla-completa"
     );
 
     if (
@@ -332,33 +473,36 @@
       return;
     }
 
-    if (elementos.botonProyector) {
-      elementos.botonProyector.addEventListener(
+    soportePantallaCompleta = Boolean(
+      document.documentElement &&
+        typeof document.documentElement.requestFullscreen ===
+          "function"
+    );
+
+    if (elementos.botonVista) {
+      elementos.botonVista.addEventListener("click", function () {
+        vista = vista === "podio" ? "tabla" : "podio";
+        aplicarVista();
+      });
+    }
+
+    if (elementos.botonPantallaCompleta) {
+      elementos.botonPantallaCompleta.addEventListener(
         "click",
         function () {
-          aplicarModoProyector(!modoProyector);
+          if (document.fullscreenElement) {
+            salirPantallaCompleta();
+          } else {
+            pedirPantallaCompleta();
+          }
+          aplicarVista();
         }
       );
     }
 
-    document.addEventListener("keydown", function (evento) {
-      if (evento.key === "Escape" && modoProyector) {
-        aplicarModoProyector(false);
-      }
-    });
+    document.addEventListener("fullscreenchange", aplicarVista);
 
-    document.addEventListener("fullscreenchange", function () {
-      if (document.fullscreenElement) {
-        pantallaCompletaActiva = true;
-        return;
-      }
-      if (pantallaCompletaActiva && modoProyector) {
-        pantallaCompletaActiva = false;
-        aplicarModoProyector(false);
-        return;
-      }
-      pantallaCompletaActiva = false;
-    });
+    aplicarVista();
 
     if (Cronicas.sesion.hayDeBrigada()) {
       elementos.enlaceVolver.textContent = "← Misiones";

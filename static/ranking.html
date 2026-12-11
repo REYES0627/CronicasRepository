@@ -6,10 +6,10 @@
   <title>Ranking · Crónicas de Resistencia</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/archivo.css">
-  <link rel="stylesheet" href="css/pantallas.css">
+  <link rel="stylesheet" href="css/pantallas.css?v=5d">
   <link rel="stylesheet" href="css/audio.css">
 </head>
-<body>
+<body class="modo-proyector">
   <main class="contenedor">
     <header class="encabezado">
       <div>
@@ -17,7 +17,8 @@
         <h1>Ranking</h1>
       </div>
       <div class="encabezado__acciones">
-        <button id="boton-proyector" class="boton-secundario" type="button" aria-pressed="false">Modo proyector</button>
+        <button id="boton-proyector" class="boton-secundario boton-ranking" type="button">Ver tabla general</button>
+        <button id="boton-pantalla-completa" class="boton-secundario boton-ranking" type="button" hidden>Pantalla completa</button>
       </div>
     </header>
 
@@ -29,7 +30,7 @@
 
     <div id="anuncios" class="solo-lectores" aria-live="polite"></div>
 
-    <div class="tabla-contenedor oculto" role="region" aria-label="Ranking de brigadas" tabindex="0">
+    <div id="tabla-general" class="tabla-contenedor" role="region" aria-label="Ranking de brigadas" tabindex="0" hidden>
       <table class="tabla-ranking">
         <caption class="solo-lectores">Puntaje y nivel de credibilidad de cada brigada</caption>
         <thead>
@@ -45,7 +46,7 @@
       </table>
     </div>
 
-    <section id="podio-ranking" class="podio oculto" aria-label="Podio del ranking"></section>
+    <section id="podio-ranking" class="podio" aria-label="Podio del ranking"></section>
 
     <p id="estado-ranking">Cargando el ranking…</p>
 
@@ -57,7 +58,7 @@
   <script src="js/sesion.js" defer></script>
   <script src="js/api.js" defer></script>
   <script src="js/pantallas-logica.js" defer></script>
-  <script src="js/ranking.js" defer></script>
+  <script src="js/ranking.js?v=5d" defer></script>
   <script src="js/audio.js" defer></script>
 </body>
 </html>

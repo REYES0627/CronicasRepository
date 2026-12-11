@@ -292,12 +292,23 @@
   align-items: end;
 }
 
+.podio__puestos--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.podio__puestos--1 {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 14rem;
+  margin: 0 auto;
+}
+
 .podio__puesto {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   align-items: center;
   text-align: center;
+  min-width: 0;
 }
 
 .podio__info {
@@ -305,6 +316,23 @@
   flex-direction: column;
   gap: 0.25rem;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.podio__propia {
+  margin: 0.85rem 0 0;
+  color: var(--pergamino);
+  font-size: 0.9rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.podio__puesto .insignia {
+  max-width: 100%;
+  font-size: 0.75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .podio__nombre {
@@ -357,6 +385,45 @@
 .modo-proyector .nota-actualizacion,
 .modo-proyector .nota-nivel {
   display: none;
+}
+
+#tabla-general[hidden],
+#podio-ranking[hidden],
+#menciones-podio[hidden],
+#propia-podio[hidden],
+#boton-proyector[hidden],
+#boton-pantalla-completa[hidden] {
+  display: none !important;
+}
+
+.menciones {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--oro);
+  background-color: var(--carbon-claro);
+  color: var(--pergamino);
+}
+
+.menciones__titulo {
+  margin: 0 0 0.4rem;
+  color: var(--oro);
+  font-size: 1rem;
+}
+
+.menciones__lista {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.menciones__linea {
+  margin: 0.15rem 0;
+  color: var(--pergamino);
+}
+
+.boton-ranking {
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.85rem;
 }
 
 .modo-proyector .encabezado h1 {
@@ -454,5 +521,61 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+}
+
+/* Podio del ranking en pantallas estrechas */
+
+@media (max-width: 480px) {
+  .podio__puestos {
+    gap: 0.4rem;
+  }
+
+  .podio__nombre {
+    font-size: 0.9rem;
+  }
+
+  .podio__total {
+    font-size: 1.3rem;
+  }
+
+  .podio__numero {
+    font-size: 1.6rem;
+  }
+
+  .modo-proyector .podio__nombre {
+    font-size: 0.9rem;
+  }
+
+  .modo-proyector .podio__total {
+    font-size: 1.3rem;
+  }
+
+  .modo-proyector .podio__numero {
+    font-size: 1.6rem;
+  }
+
+  .podio__puesto--1 .podio__barra,
+  .modo-proyector .podio__puesto--1 .podio__barra {
+    height: 115px;
+  }
+
+  .podio__puesto--2 .podio__barra,
+  .modo-proyector .podio__puesto--2 .podio__barra {
+    height: 88px;
+  }
+
+  .podio__puesto--3 .podio__barra,
+  .modo-proyector .podio__puesto--3 .podio__barra {
+    height: 72px;
+  }
+
+  .podio__propia {
+    font-size: 0.82rem;
+  }
+
+  .boton-ranking {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.78rem;
   }
 }
