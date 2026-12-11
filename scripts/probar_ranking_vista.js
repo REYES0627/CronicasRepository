@@ -115,6 +115,11 @@ Object.defineProperty(Elemento.prototype, "textContent", {
       valor === null || valor === undefined
         ? ""
         : String(valor);
+    this.children.forEach(function (hijo) {
+      if (hijo && typeof hijo === "object") {
+        hijo.parentNode = null;
+      }
+    });
     this.children = [];
   }
 });
@@ -201,6 +206,17 @@ function dispararDocumento(tipo) {
   });
 }
 
+function estaConectado(elemento) {
+  let actual = elemento;
+  while (actual) {
+    if (actual === documento.body) {
+      return true;
+    }
+    actual = actual.parentNode;
+  }
+  return false;
+}
+
 const documento = {
   readyState: "complete",
   fullscreenElement: null,
@@ -216,7 +232,10 @@ const documento = {
   },
   getElementById: function (id) {
     for (let i = 0; i < creados.length; i += 1) {
-      if (creados[i].id === id) {
+      if (
+        creados[i].id === id &&
+        estaConectado(creados[i])
+      ) {
         return creados[i];
       }
     }
@@ -331,10 +350,34 @@ function datosConBrigadas(extra) {
   };
 }
 
+function datosConPosiciones(posiciones, indiceMia, nombres) {
+  const avance = [
+    { numero: 1, porcentaje: 80, sello: true },
+    { numero: 2, porcentaje: 60, sello: false },
+    { numero: 3, porcentaje: 90, sello: true },
+    { numero: 4, porcentaje: 40, sello: false }
+  ];
+  return {
+    juego_cerrado: false,
+    brigadas: posiciones.map(function (posicion, indice) {
+      return {
+        posicion: posicion,
+        nombre:
+          nombres && nombres[indice]
+            ? nombres[indice]
+            : "Brigada " + (indice + 1),
+        total: 150 - indice * 5,
+        nivel: "consolidacion",
+        es_mia: indice === indiceMia,
+        avance: avance.slice()
+      };
+    })
+  };
+}
+
 let datosActuales = datosConBrigadas(0);
 let sondeo = null;
 let promesaSondeo = null;
-
 const sandbox = {
   console: console,
   document: documento,
@@ -543,6 +586,88 @@ async function ejecutar() {
     ) !== -1 &&
       tabla.hidden === true &&
       podio.hidden === true
+  );
+
+  // Casos 8: menciones honrosas solo de 4.º y 5.º
+  botonVista.dispatch("click");
+
+  datosActuales = datosConPosiciones([1, 1, 1, 1, 5, 6], -1);
+  promesaSondeo = sondeo();
+  await promesaSondeo;
+  await esperar(0);
+  const menciones81 = documento.getElementById("menciones-podio");
+  const texto81 = textoDe(menciones81);
+  comprobar(
+    "8.1 empate en 1.º fuera del podio no entra en menciones",
+    Boolean(menciones81) &&
+      texto81.indexOf("5.º puesto") !== -1 &&
+      texto81.indexOf("1.º puesto") === -1,
+    texto81
+  );
+
+  datosActuales = datosConPosiciones([1, 2, 3, 4, 5, 6], -1);
+  promesaSondeo = sondeo();
+  await promesaSondeo;
+  await esperar(0);
+  const texto82 = textoDe(
+    documento.getElementById("menciones-podio")
+  );
+  comprobar(
+    "8.2 solo menciones de 4.º y 5.º (sin 6.º)",
+    texto82.indexOf("4.º puesto") !== -1 &&
+      texto82.indexOf("5.º puesto") !== -1 &&
+      texto82.indexOf("6.º puesto") === -1 &&
+      documento.getElementById("propia-podio") === null,
+    texto82
+  );
+
+  datosActuales = datosConPosiciones([1, 1, 1, 1, 1], -1);
+  promesaSondeo = sondeo();
+  await promesaSondeo;
+  await esperar(0);
+  comprobar(
+    "8.3 sin puestos 4 o 5 no hay bloque ni título",
+    documento.getElementById("menciones-podio") === null &&
+      textoDe(documento.getElementById("podio-ranking"))
+        .indexOf("Menciones honrosas") === -1
+  );
+
+  datosActuales = datosConPosiciones([1, 2, 3, 4, 5, 6], 5);
+  promesaSondeo = sondeo();
+  await promesaSondeo;
+  await esperar(0);
+  const propia84 = documento.getElementById("propia-podio");
+  comprobar(
+    "8.4 brigada propia en puesto 6 muestra su línea",
+    Boolean(propia84) &&
+      textoDe(propia84).indexOf("Tu brigada: puesto 6") !== -1,
+    textoDe(propia84)
+  );
+
+  datosActuales = datosConPosiciones([1, 1, 1, 1, 5, 6], 3);
+  promesaSondeo = sondeo();
+  await promesaSondeo;
+  await esperar(0);
+  comprobar(
+    "8.5 brigada propia empatada en 1.º fuera del podio sin línea",
+    documento.getElementById("propia-podio") === null
+  );
+
+  datosActuales = datosConPosiciones(
+    [1, 2, 3, 4, 4, 6],
+    -1,
+    ["Brigada 1", "Brigada 2", "Brigada 3", "A", "B", "Brigada 6"]
+  );
+  promesaSondeo = sondeo();
+  await promesaSondeo;
+  await esperar(0);
+  const texto86 = textoDe(
+    documento.getElementById("menciones-podio")
+  );
+  comprobar(
+    "8.6 empate en 4.º se junta en una línea",
+    texto86.indexOf("4.º puesto: A y B") !== -1,
+    texto86
   );
 
   console.log("-".repeat(60));

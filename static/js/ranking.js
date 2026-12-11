@@ -157,7 +157,7 @@
         return;
       }
       var posicion = Number(brigada.posicion);
-      if (!isFinite(posicion) || posicion < 1 || posicion > 5) {
+      if (posicion !== 4 && posicion !== 5) {
         return;
       }
       if (
@@ -222,12 +222,7 @@
 
     var enPodio = indice < primeras.length;
     var posicion = Number(propia.posicion);
-    var enMenciones =
-      !enPodio &&
-      isFinite(posicion) &&
-      posicion >= 1 &&
-      posicion <= 5;
-    if (enPodio || enMenciones) {
+    if (enPodio || !isFinite(posicion) || posicion <= 5) {
       return null;
     }
 
