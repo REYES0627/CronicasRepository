@@ -74,6 +74,10 @@ JS_ETAPA = [
     "js/docente-cierre.js",
     "js/listado-logica.js",
     "js/docente-respuestas.js",
+    "js/portada.js",
+    "js/audio.js",
+    "js/efectos.js",
+    "js/voz-sombra.js",
 ]
 
 CSS_ETAPA = ["css/base.css", "css/archivo.css"]
@@ -87,6 +91,10 @@ ARCHIVOS_ETAPA = [
     "static/css/calificar.css",
     "static/css/gestion.css",
     "static/css/listado.css",
+    "static/css/misiones.css",
+    "static/css/portada.css",
+    "static/css/audio.css",
+    "static/css/efectos.css",
     "static/img/sombra.svg",
     "static/img/sello-404.svg",
     "static/img/sello-restaurado.svg",
@@ -113,6 +121,10 @@ ARCHIVOS_ETAPA = [
     "static/js/docente-cierre.js",
     "static/js/listado-logica.js",
     "static/js/docente-respuestas.js",
+    "static/js/portada.js",
+    "static/js/audio.js",
+    "static/js/efectos.js",
+    "static/js/voz-sombra.js",
     "static/index.html",
     "static/misiones.html",
     "static/mision.html",
@@ -134,6 +146,8 @@ ARCHIVOS_ETAPA = [
     "scripts/probar_logica_calificacion.js",
     "scripts/probar_logica_gestion.js",
     "scripts/probar_logica_listado.js",
+    "scripts/probar_ranking_vista.js",
+    "static/sonidos/LEEME.txt",
     "AGENTS.md",
 ]
 
@@ -155,6 +169,19 @@ TOKENS_PROHIBIDOS = [
 ]
 
 resultados: list[bool] = []
+
+
+def sin_version(valor: str) -> str:
+    """Devuelve la ruta de un recurso sin el parametro de version."""
+    return valor.split("?", 1)[0].strip()
+
+
+def archivo_static_relativo(valor: str) -> str:
+    """Devuelve la ruta relativa a static/ (css/... o js/...)."""
+    ruta = sin_version(valor)
+    while ruta.startswith("../"):
+        ruta = ruta[3:]
+    return ruta
 
 
 def informar(nombre: str, correcto: bool, detalle: str) -> None:
@@ -305,13 +332,13 @@ def comprobar_recursos(
                 f"{etiqueta}[{atributo}] no permitido: {valor}"
             )
             continue
-        partes = urlsplit(valor)
+        partes = urlsplit(valor.split("?", 1)[0])
         if partes.scheme or partes.netloc:
             problemas.append(
                 f"{etiqueta}[{atributo}] no local: {valor}"
             )
             continue
-        ruta = urljoin(url, valor)
+        ruta = urljoin(url, valor.split("?", 1)[0])
         respuesta = cliente.get(ruta)
         if respuesta.status_code != 200:
             problemas.append(
@@ -368,6 +395,7 @@ def comprobar_contenido() -> None:
         "docente/ajustes.html",
         "docente/resultados.html",
         "docente/cierre.html",
+        "docente/respuestas.html",
         "css/base.css",
         "css/archivo.css",
         "css/mision.css",
@@ -375,6 +403,11 @@ def comprobar_contenido() -> None:
         "css/docente.css",
         "css/calificar.css",
         "css/gestion.css",
+        "css/listado.css",
+        "css/misiones.css",
+        "css/portada.css",
+        "css/audio.css",
+        "css/efectos.css",
     ]:
         texto = (STATIC / rel).read_text(encoding="utf-8")
         if "perdiste" in texto.lower():
@@ -578,16 +611,22 @@ def comprobar_carga_mision(cliente) -> None:
         "css/base.css",
         "css/archivo.css",
         "css/mision.css",
+        "css/audio.css",
+        "css/efectos.css",
     ]
     scripts_esperados = [
         "js/sesion.js",
         "js/api.js",
         "js/mision-logica.js",
         "js/mision.js",
+        "js/efectos.js",
+        "js/audio.js",
+        "js/voz-sombra.js",
     ]
-    hojas = [hoja.strip() for hoja in analizador.hojas]
+    hojas = [sin_version(hoja.strip()) for hoja in analizador.hojas]
     scripts = [
-        script["src"].strip() for script in analizador.scripts
+        sin_version(script["src"].strip())
+        for script in analizador.scripts
     ]
     todos_defer = all(
         script["defer"] for script in analizador.scripts
@@ -694,29 +733,36 @@ def comprobar_carga_pantallas(cliente) -> None:
         "css/base.css",
         "css/archivo.css",
         "css/pantallas.css",
+        "css/audio.css",
     ]
     scripts_ranking_esperados = [
         "js/sesion.js",
         "js/api.js",
         "js/pantallas-logica.js",
         "js/ranking.js",
+        "js/audio.js",
     ]
     scripts_final_esperados = [
         "js/sesion.js",
         "js/api.js",
         "js/pantallas-logica.js",
         "js/final.js",
+        "js/audio.js",
     ]
 
     hojas_ranking = [
-        hoja.strip() for hoja in ranking_html.hojas
+        sin_version(hoja.strip()) for hoja in ranking_html.hojas
     ]
-    hojas_final = [hoja.strip() for hoja in final_html.hojas]
+    hojas_final = [
+        sin_version(hoja.strip()) for hoja in final_html.hojas
+    ]
     scripts_ranking = [
-        script["src"].strip() for script in ranking_html.scripts
+        sin_version(script["src"].strip())
+        for script in ranking_html.scripts
     ]
     scripts_final = [
-        script["src"].strip() for script in final_html.scripts
+        sin_version(script["src"].strip())
+        for script in final_html.scripts
     ]
     defer_ranking = all(
         script["defer"] for script in ranking_html.scripts
@@ -919,11 +965,14 @@ def comprobar_carga_docente(cliente) -> None:
     ]
 
     def hojas(analizador):
-        return [hoja.strip() for hoja in analizador.hojas]
+        return [
+            sin_version(hoja.strip()) for hoja in analizador.hojas
+        ]
 
     def scripts(analizador):
         return [
-            script["src"].strip() for script in analizador.scripts
+            sin_version(script["src"].strip())
+            for script in analizador.scripts
         ]
 
     def defer(analizador):
@@ -1200,11 +1249,14 @@ def comprobar_carga_calificacion(cliente) -> None:
     ]
 
     def hojas(analizador):
-        return [hoja.strip() for hoja in analizador.hojas]
+        return [
+            sin_version(hoja.strip()) for hoja in analizador.hojas
+        ]
 
     def scripts(analizador):
         return [
-            script["src"].strip() for script in analizador.scripts
+            sin_version(script["src"].strip())
+            for script in analizador.scripts
         ]
 
     def defer(analizador):
@@ -1495,9 +1547,12 @@ def comprobar_carga_gestion(cliente) -> None:
     detalle = []
     for url, propio in propios.items():
         respuesta, analizador = analizar_pagina(cliente, url)
-        hojas = [hoja.strip() for hoja in analizador.hojas]
+        hojas = [
+            sin_version(hoja.strip()) for hoja in analizador.hojas
+        ]
         scripts = [
-            script["src"].strip() for script in analizador.scripts
+            sin_version(script["src"].strip())
+            for script in analizador.scripts
         ]
         esperados = scripts_base + [propio]
         defer = all(
@@ -1866,9 +1921,12 @@ def comprobar_carga_listado(cliente) -> None:
         "../js/docente.js",
         "../js/docente-respuestas.js",
     ]
-    hojas = [hoja.strip() for hoja in analizador.hojas]
+    hojas = [
+        sin_version(hoja.strip()) for hoja in analizador.hojas
+    ]
     scripts = [
-        script["src"].strip() for script in analizador.scripts
+        sin_version(script["src"].strip())
+        for script in analizador.scripts
     ]
     defer = all(
         script["defer"] for script in analizador.scripts
@@ -2168,6 +2226,247 @@ def comprobar_acciones_brigadas() -> None:
     )
 
 
+def comprobar_versiones(cliente) -> None:
+    """Comprueba el ?v=m1 de los CSS y JS cambiados en la rama."""
+    proceso = subprocess.run(
+        ["git", "diff", "--name-only", "main..HEAD"],
+        cwd=str(RAIZ_PROYECTO),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if proceso.returncode != 0:
+        informar(
+            "am",
+            False,
+            "git diff main..HEAD -> "
+            f"código {proceso.returncode}: "
+            f"{(proceso.stderr or '').strip()[:200]}",
+        )
+        return
+
+    cambiados = []
+    for linea in proceso.stdout.splitlines():
+        linea = linea.strip()
+        if not linea.startswith("static/"):
+            continue
+        relativa = linea[len("static/"):]
+        if relativa.startswith(("css/", "js/")):
+            cambiados.append(relativa)
+
+    problemas = []
+    revisados = 0
+    for nombre, url in PAGINAS:
+        respuesta, analizador = analizar_pagina(cliente, url)
+        if respuesta.status_code != 200:
+            problemas.append(
+                f"{nombre}: GET {respuesta.status_code}"
+            )
+        referencias = list(analizador.hojas)
+        referencias += [
+            script["src"] for script in analizador.scripts
+        ]
+        for referencia in referencias:
+            bruto = referencia.strip()
+            relativa = archivo_static_relativo(bruto)
+            if not relativa.startswith(("css/", "js/")):
+                continue
+            revisados += 1
+            partes = bruto.split("?", 1)
+            parametro = partes[1] if len(partes) == 2 else ""
+            if relativa in cambiados and parametro != "v=m1":
+                problemas.append(
+                    f"{nombre}: {bruto} deberia llevar ?v=m1"
+                )
+            if relativa not in cambiados and parametro != "":
+                problemas.append(
+                    f"{nombre}: {bruto} versionado sin cambio"
+                )
+
+    informar(
+        "am",
+        not problemas,
+        f"cambiados={sorted(set(cambiados))},"
+        f" referencias={revisados}, problemas={problemas}",
+    )
+
+
+def comprobar_estructura_ranking(cliente) -> None:
+    """Comprueba los ids y el estado inicial de ranking.html."""
+    contenido = cliente.get("/ranking.html").text
+    js = (STATIC / "js" / "ranking.js").read_text(
+        encoding="utf-8"
+    )
+
+    estaticos = [
+        "boton-proyector",
+        "boton-pantalla-completa",
+        "podio-ranking",
+        "tabla-general",
+        "cuerpo-ranking",
+        "estado-ranking",
+        "avisos",
+    ]
+    dinamicos = ["menciones-podio", "propia-podio"]
+
+    problemas = []
+    for id_elemento in estaticos:
+        if f'id="{id_elemento}"' not in contenido:
+            problemas.append(f"falta id {id_elemento}")
+    for id_elemento in dinamicos:
+        if (
+            f'id="{id_elemento}"' not in contenido
+            and f'"{id_elemento}"' not in js
+        ):
+            problemas.append(f"falta id {id_elemento}")
+
+    body_ok = (
+        re.search(
+            r'<body\b[^>]*class="modo-proyector\b',
+            contenido,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+    hidden_ok = (
+        re.search(
+            r"<button\b(?=[^>]*id=\"boton-pantalla-completa\")"
+            r"(?=[^>]*\bhidden\b)[^>]*>",
+            contenido,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+
+    informar(
+        "an",
+        body_ok and hidden_ok and not problemas,
+        f"body={body_ok}, hidden={hidden_ok},"
+        f" problemas={problemas}",
+    )
+
+
+def comprobar_ids_js_nuevos(cliente) -> None:
+    """Comprueba los ids y la clase que usan los JS nuevos."""
+    index = cliente.get("/index.html").text
+    misiones = cliente.get("/misiones.html").text
+    problemas = []
+    for id_elemento in (
+        "formulario-ingreso",
+        "codigo-brigada",
+        "avisos-ingreso",
+        "boton-entrar",
+    ):
+        if f'id="{id_elemento}"' not in index:
+            problemas.append(
+                f"index.html: falta id {id_elemento}"
+            )
+    if 'class="mensaje-sombra' not in index:
+        problemas.append("index.html: falta .mensaje-sombra")
+    for id_elemento in ("frase-sombra", "boton-voz-sombra-hueco"):
+        if f'id="{id_elemento}"' not in misiones:
+            problemas.append(
+                f"misiones.html: falta id {id_elemento}"
+            )
+    informar("ao", not problemas, f"problemas={problemas}")
+
+
+def comprobar_urls_externas() -> None:
+    """Busca URLs externas en JS y CSS salvo el namespace SVG."""
+    permitidas = {"http://www.w3.org/2000/svg"}
+    problemas = []
+    patron = re.compile(r"https?://[^\s\"'<>)]+")
+    archivos_css = [
+        "css/base.css",
+        "css/archivo.css",
+        "css/mision.css",
+        "css/pantallas.css",
+        "css/misiones.css",
+        "css/portada.css",
+        "css/audio.css",
+        "css/efectos.css",
+        "css/docente.css",
+        "css/calificar.css",
+        "css/gestion.css",
+        "css/listado.css",
+    ]
+    for rel in list(JS_ETAPA) + archivos_css:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        for hallado in patron.findall(texto):
+            if rel.startswith("js/") and hallado in permitidas:
+                continue
+            problemas.append(f"{rel}: {hallado}")
+    informar("ap", not problemas, f"problemas={problemas}")
+
+
+def comprobar_node_ranking_vista() -> None:
+    """Ejecuta la prueba de las dos vistas del ranking con node."""
+    node = shutil.which("node")
+    if not node:
+        informar("aq", True, "OMITIDO: node no está instalado")
+        return
+
+    proceso = subprocess.run(
+        [
+            node,
+            str(
+                RAIZ_PROYECTO
+                / "scripts"
+                / "probar_ranking_vista.js"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(RAIZ_PROYECTO),
+    )
+    salida = (proceso.stdout or "").strip()
+    errores = (proceso.stderr or "").strip()
+    if salida:
+        print(salida)
+    if errores:
+        print(errores)
+    informar(
+        "aq",
+        proceso.returncode == 0,
+        "node scripts/probar_ranking_vista.js -> código "
+        f"{proceso.returncode}",
+    )
+
+
+def comprobar_reduced_motion() -> None:
+    """Comprueba prefers-reduced-motion en los CSS con movimiento."""
+    obligatorios = [
+        "css/misiones.css",
+        "css/portada.css",
+        "css/audio.css",
+        "css/efectos.css",
+    ]
+    problemas = []
+    for rel in obligatorios:
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        if "prefers-reduced-motion" not in texto:
+            problemas.append(
+                f"{rel}: falta prefers-reduced-motion"
+            )
+    for rel in ("css/mision.css", "css/pantallas.css"):
+        texto = (STATIC / rel).read_text(encoding="utf-8")
+        tiene_animacion = (
+            re.search(r"\b(animation|transition)\s*:", texto)
+            is not None
+        )
+        if (
+            tiene_animacion
+            and "prefers-reduced-motion" not in texto
+        ):
+            problemas.append(
+                f"{rel}: animaciones sin prefers-reduced-motion"
+            )
+    informar("ar", not problemas, f"problemas={problemas}")
+
+
 def probar_paginas(cliente) -> None:
     """Ejecuta las comprobaciones propias de cada pagina."""
     for nombre, url in PAGINAS:
@@ -2220,6 +2519,12 @@ def main() -> int:
     ejecutar_seguro("aj", comprobar_textos_listado)
     ejecutar_seguro("ak", comprobar_node_listado)
     ejecutar_seguro("al", comprobar_acciones_brigadas)
+    ejecutar_seguro("am", comprobar_versiones, cliente)
+    ejecutar_seguro("an", comprobar_estructura_ranking, cliente)
+    ejecutar_seguro("ao", comprobar_ids_js_nuevos, cliente)
+    ejecutar_seguro("ap", comprobar_urls_externas)
+    ejecutar_seguro("aq", comprobar_node_ranking_vista)
+    ejecutar_seguro("ar", comprobar_reduced_motion)
 
     correctas = sum(1 for resultado in resultados if resultado)
     total = len(resultados)
